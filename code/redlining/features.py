@@ -58,3 +58,36 @@ def clean_parcels(parcels):
     df["local_protected"] = df["LPSS"] == "Local Protected Site or Local District"
     df["is_vacant"] = df["IPSVacant"].notna()
     return df
+
+
+NRHP_NAMES = {
+    "Name on the Register": "name",
+    "Date listed[4]": "listing",
+    "Location": "location",
+    "Neighborhood": "neighborhood",
+    "Description": "description",
+}
+
+
+def split_listing(listing):
+    """'November 16, 1978 (#78001890)' -> date_listed and nris columns."""
+    parts = listing.str.extract(r"^(.*?)\s*\(#(\d+)\)")
+    return pd.DataFrame({
+        "date_listed": pd.to_datetime(parts[0], format="%B %d, %Y"),
+        "nris": parts[1],
+    })
+
+
+def parse_coords(location):
+    """Decimal coordinates after ' / ' -> lat and lon columns (west is negative)."""
+    parts = location.str.extract(r"([\d.]+)°N\D*([\d.]+)°W")
+    return pd.DataFrame({"lat": parts[0].astype(float), "lon": -parts[1].astype(float)})
+
+
+def clean_nrhp(nrhp):
+    """Readable columns, listing date, NRIS number, coordinates and a district flag."""
+    df = nrhp.rename(columns=NRHP_NAMES)[list(NRHP_NAMES.values())]
+    df = pd.concat([df, split_listing(df["listing"]), parse_coords(df["location"])], axis=1)
+    df["description"] = df["description"].str.replace(r"\[\d+\]", "", regex=True)
+    df["is_district"] = df["name"].str.contains("Historic District")
+    return df.drop(columns=["listing", "location"])

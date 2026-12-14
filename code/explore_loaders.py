@@ -13,6 +13,7 @@ from redlining.features import (
     add_rates,
     clean_acs,
     clean_holc,
+    clean_nrhp,
     clean_parcels,
 )
 from redlining.settings import (
@@ -73,12 +74,15 @@ print(ads.head(3).to_string())
 low_owner = tracts_acs[tracts_acs["pct_owner"] < 10]
 print(low_owner[["GEOID", "NAME", "pct_owner", "pop_total"]])
 
-from redlining.features import clean_holc, clean_parcels
-
 print(clean_holc(holc)["grade"].value_counts())
 p = clean_parcels(parcels)
 print("Unknown year:", p["yr_built"].isna().sum(), "| round years:", p["round_year"].sum())
 print("NR listed:", p["nr_listed"].sum(), "| local protected:", p["local_protected"].sum(), "| vacant:", p["is_vacant"].sum())
+
+n = clean_nrhp(nrhp)
+print(n[["lat", "lon", "date_listed"]].isna().sum())
+print("Districts:", n["is_district"].sum())
+print(n["lat"].describe())
 
 """
 ***Results (12/14/2026, 5:54 AM):***
@@ -210,6 +214,44 @@ Industrial     1
 Name: count, dtype: int64
 Unknown year: 4835 | round years: 3596
 NR listed: 3252 | local protected: 499 | vacant: 1523
+
+
+***Results (12/14/2026, 7:25 AM):***
+lat            127
+lon            127
+date_listed      0
+dtype: int64
+Districts: 12
+count    0.0
+mean     NaN
+std      NaN
+min      NaN
+25%      NaN
+50%      NaN
+75%      NaN
+max      NaN
+Name: lat, dtype: float64
+
+- None of the lat and lon values scraped?
+
+
+***Results (12/14/2026, 7:31 AM):***
+lat            0
+lon            0
+date_listed    0
+dtype: int64
+Districts: 12
+count    127.000000
+mean      43.044196
+std        0.013641
+min       42.992222
+25%       43.038455
+50%       43.046667
+75%       43.051000
+max       43.075036
+Name: lat, dtype: float64
+
+- I was using the wrong characters
 
 
 """

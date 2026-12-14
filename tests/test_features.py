@@ -6,7 +6,9 @@ from redlining.features import (
     clean_holc,
     clean_parcels,
     clean_year_built,
+    parse_coords,
     rate,
+    split_listing,
 )
 from redlining.settings import ACS_VARS
 
@@ -59,3 +61,15 @@ def test_clean_parcels_status_flags():
     assert list(df["local_protected"]) == [False, True]
     assert list(df["is_vacant"]) == [False, True]
     assert df["round_year"][0]
+
+
+def test_split_listing():
+    df = split_listing(pd.Series(["November 16, 1978 (#78001890)"]))
+    assert df["date_listed"][0] == pd.Timestamp("1978-11-16")
+    assert df["nris"][0] == "78001890"
+
+
+def test_parse_coords_makes_west_negative():
+    df = parse_coords(pd.Series(["S. Clinton St. 43°02′49″N 76°09′18″W / 43.046944°N 76.155°W"]))
+    assert df["lat"][0] == 43.046944
+    assert df["lon"][0] == -76.155
