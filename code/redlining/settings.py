@@ -30,11 +30,21 @@ CENSUS_API_KEY = os.getenv("CENSUS_API_KEY", "")
 # Census ACS 2020-2024 for Onondaga County tracts
 ACS_URL = "https://api.census.gov/data/2024/acs/acs5"
 STATE, COUNTY = "36", "067"
-ACS_VARS = [
-    "B19013_001E", "B17001_001E", "B17001_002E", "B25003_001E", "B25003_002E",
-    "B25077_001E", "B25002_001E", "B25002_003E", "B02001_001E", "B02001_003E",
-    "B03003_001E", "B03003_003E", "B25035_001E",
-]
+ACS_VARS = {
+    "B19013_001E": "median_income",
+    "B17001_001E": "poverty_universe",
+    "B17001_002E": "below_poverty",
+    "B25003_001E": "occupied_units",
+    "B25003_002E": "owner_occupied",
+    "B25077_001E": "median_home_value",
+    "B25002_001E": "housing_units",
+    "B25002_003E": "vacant_units",
+    "B02001_001E": "pop_total",
+    "B02001_003E": "pop_black",
+    "B03003_001E": "hisp_universe",
+    "B03003_003E": "pop_hispanic",
+    "B25035_001E": "median_year_built",
+}
 TRACTS_URL = "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_36_tract_500k.zip"
 
 # HOLC 1937 map and area descriptions

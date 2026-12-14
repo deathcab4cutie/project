@@ -42,7 +42,7 @@ def fetch_acs(raw_path=ACS_RAW):
     if os.path.exists(raw_path):
         return pd.read_csv(raw_path, dtype=str)
     params = {
-        "get": ",".join(["NAME"] + ACS_VARS),
+        "get": ",".join(["NAME"] + list(ACS_VARS)),
         "for": "tract:*",
         "in": f"state:{STATE} county:{COUNTY}",
         "key": CENSUS_API_KEY,
