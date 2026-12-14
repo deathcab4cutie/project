@@ -2,6 +2,7 @@
 Exploration: run the loaders once and check what they saved in data/raw.
 """
 
+import geopandas as gpd
 import pandas as pd
 from redlining.data import (
     fetch_acs,
@@ -115,6 +116,12 @@ print(
         ]
     ].head(6)
 )
+
+t = gpd.read_parquet("data/clean/tracts.parquet")
+print("Tracts with a HOLC score:", t["holc_score"].notna().sum())
+print(t["dominant_grade"].value_counts())
+print(t["graded_share"].describe())
+print("Tracts at least 25% graded:", (t["graded_share"] >= 0.25).sum())
 
 """
 ***Results (12/14/2026, 5:54 AM):***
@@ -301,5 +308,27 @@ dtype: int64
 4    A5            90.0      7000.0               152487.708333                           NaN
 5    B1            75.0      5000.0               108919.791667                           NaN
 
+
+***Results (12/14/2026, 8:30 AM):***
+Tracts with a HOLC score: 77
+dominant_grade
+C    32
+B    27
+D    12
+A     6
+Name: count, dtype: int64
+count    77.000000
+mean      0.534742
+std       0.326812
+min       0.000013
+25%       0.269647
+50%       0.607328
+75%       0.817828
+max       0.999722
+Name: graded_share, dtype: float64
+
+
+***Results (12/14/2026, 8:38 AM):***
+Tracts at least 25% graded: 58
 
 """

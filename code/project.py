@@ -10,7 +10,7 @@ to test, plus a main block so you can also run the file as a program:
 import os
 
 import pandas as pd
-from redlining import data, features
+from redlining import data, features, geo
 from redlining.settings import (
     CLEAN_DIR,
     HOLC_COLUMNS,
@@ -32,6 +32,7 @@ def main():
     )
     shapes = data.load_geojson(TRACTS_URL, TRACTS_RAW, ["GEOID", "COUNTYFP"])
     tracts = features.build_tracts(shapes, data.fetch_acs())
+    tracts = tracts.merge(geo.holc_score_by_tract(tracts, holc), on="GEOID", how="left")
     parcels = features.clean_parcels(
         data.load_geojson(PARCELS_GEOJSON_URL, PARCELS_RAW, PARCEL_COLUMNS)
     )

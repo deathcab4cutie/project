@@ -4,6 +4,7 @@
 2. Run every test from the repository root, so relative paths such as
    `cache/...` mean the same thing in your tests as in your programs.
 """
+# ruff: noqa: EXE002
 
 import os
 import sys
