@@ -7,18 +7,55 @@ to test, plus a main block so you can also run the file as a program:
 """
 # ruff: noqa: EXE002
 
+import os
 
-def word_count(text: str) -> int:
-    """Return the number of words in text."""
-    return len(text.split())
+import pandas as pd
+from redlining import data, features
+from redlining.settings import (
+    CLEAN_DIR,
+    HOLC_COLUMNS,
+    HOLC_GEOJSON_URL,
+    HOLC_RAW,
+    MANUAL_NOTES,
+    PARCEL_COLUMNS,
+    PARCELS_GEOJSON_URL,
+    PARCELS_RAW,
+    TRACTS_RAW,
+    TRACTS_URL,
+)
 
 
-def shout(text: str) -> str:
-    """Return text in upper case with an exclamation point."""
-    return text.strip().upper() + "!"
+def main():
+    """Load every source, clean it and save the results in data/clean."""
+    holc = features.clean_holc(
+        data.load_geojson(HOLC_GEOJSON_URL, HOLC_RAW, HOLC_COLUMNS)
+    )
+    shapes = data.load_geojson(TRACTS_URL, TRACTS_RAW, ["GEOID", "COUNTYFP"])
+    tracts = features.build_tracts(shapes, data.fetch_acs())
+    parcels = features.clean_parcels(
+        data.load_geojson(PARCELS_GEOJSON_URL, PARCELS_RAW, PARCEL_COLUMNS)
+    )
+    landmarks = features.clean_nrhp(data.fetch_nrhp())
+    manual = pd.read_csv(MANUAL_NOTES)
+    markley = features.clean_markley(data.fetch_holc_notes(), manual)
+    descriptions = features.clean_area_descriptions(
+        data.fetch_area_descriptions(holc["area_id"].tolist()), manual
+    )
+
+    os.makedirs(CLEAN_DIR, exist_ok=True)
+    tables = {
+        "holc": holc,
+        "tracts": tracts,
+        "parcels": parcels,
+        "landmarks": landmarks,
+        "markley": markley,
+        "descriptions": descriptions,
+    }
+    for name, table in tables.items():
+        table.to_parquet(os.path.join(CLEAN_DIR, f"{name}.parquet"))
+        print(f"{name}: {len(table)} rows")
+    print("HELLO FROM MY IST356 PROJECT!")
 
 
 if __name__ == "__main__":
-    message = "hello from my ist356 project"
-    print(shout(message))
-    print(f"That message has {word_count(message)} words.")
+    main()

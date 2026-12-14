@@ -3,7 +3,6 @@ Exploration: run the loaders once and check what they saved in data/raw.
 """
 
 import pandas as pd
-
 from redlining.data import (
     fetch_acs,
     fetch_area_descriptions,
@@ -81,8 +80,17 @@ print(low_owner[["GEOID", "NAME", "pct_owner", "pop_total"]])
 
 print(clean_holc(holc)["grade"].value_counts())
 p = clean_parcels(parcels)
-print("Unknown year:", p["yr_built"].isna().sum(), "| round years:", p["round_year"].sum())
-print("NR listed:", p["nr_listed"].sum(), "| local protected:", p["local_protected"].sum(), "| vacant:", p["is_vacant"].sum())
+print(
+    "Unknown year:", p["yr_built"].isna().sum(), "| round years:", p["round_year"].sum()
+)
+print(
+    "NR listed:",
+    p["nr_listed"].sum(),
+    "| local protected:",
+    p["local_protected"].sum(),
+    "| vacant:",
+    p["is_vacant"].sum(),
+)
 
 n = clean_nrhp(nrhp)
 print(n[["lat", "lon", "date_listed"]].isna().sum())
@@ -96,7 +104,17 @@ print("Markley + D1:", len(markley), "| hand-copied:", markley["hand_copied"].su
 desc = clean_area_descriptions(ads, manual)
 print("Descriptions:", len(desc))
 print(desc[["pct_owner_1937", "occupancy_1937", "price_1937"]].isna().sum())
-print(desc[["label", "pct_owner_1937", "price_1937", "price_1937_in_2024_dollars", "style_note"]].head(6))
+print(
+    desc[
+        [
+            "label",
+            "pct_owner_1937",
+            "price_1937",
+            "price_1937_in_2024_dollars",
+            "style_note",
+        ]
+    ].head(6)
+)
 
 """
 ***Results (12/14/2026, 5:54 AM):***

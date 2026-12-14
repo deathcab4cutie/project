@@ -7,6 +7,7 @@ import pandas as pd
 from redlining.settings import (
     ACS_VARS,
     AD_TEXT_FIELDS,
+    COUNTY,
     CPI_1937_TO_2024,
     MARKLEY_COLUMNS,
 )
@@ -77,10 +78,12 @@ NRHP_NAMES = {
 def split_listing(listing):
     """'November 16, 1978 (#78001890)' -> date_listed and nris columns."""
     parts = listing.str.extract(r"^(.*?)\s*\(#(\d+)\)")
-    return pd.DataFrame({
-        "date_listed": pd.to_datetime(parts[0], format="%B %d, %Y"),
-        "nris": parts[1],
-    })
+    return pd.DataFrame(
+        {
+            "date_listed": pd.to_datetime(parts[0], format="%B %d, %Y"),
+            "nris": parts[1],
+        }
+    )
 
 
 def parse_coords(location):
@@ -92,7 +95,9 @@ def parse_coords(location):
 def clean_nrhp(nrhp):
     """Readable columns, listing date, NRIS number, coordinates and a district flag."""
     df = nrhp.rename(columns=NRHP_NAMES)[list(NRHP_NAMES.values())]
-    df = pd.concat([df, split_listing(df["listing"]), parse_coords(df["location"])], axis=1)
+    df = pd.concat(
+        [df, split_listing(df["listing"]), parse_coords(df["location"])], axis=1
+    )
     df["description"] = df["description"].str.replace(r"\[\d+\]", "", regex=True)
     df["is_district"] = df["name"].str.contains("Historic District")
     return df.drop(columns=["listing", "location"])
@@ -119,13 +124,15 @@ def parse_price_range(text):
 def construction_flags(text):
     """True/false columns for each material, plus the style note in parentheses."""
     low = text.str.lower()
-    return pd.DataFrame({
-        "has_frame": low.str.contains("frame"),
-        "has_brick": low.str.contains("brick"),
-        "has_stucco": low.str.contains("stucco"),
-        "has_stone": low.str.contains("stone"),
-        "style_note": text.str.extract(r"\((.*?)\)")[0],
-    })
+    return pd.DataFrame(
+        {
+            "has_frame": low.str.contains("frame"),
+            "has_brick": low.str.contains("brick"),
+            "has_stucco": low.str.contains("stucco"),
+            "has_stone": low.str.contains("stone"),
+            "style_note": text.str.extract(r"\((.*?)\)")[0],
+        }
+    )
 
 
 def clean_area_descriptions(ads, manual):
@@ -137,3 +144,9 @@ def clean_area_descriptions(ads, manual):
     df["price_1937"] = parse_price_range(df["price_range_dollars_1937"])
     df["price_1937_in_2024_dollars"] = df["price_1937"] * CPI_1937_TO_2024
     return pd.concat([df, construction_flags(df["construction"])], axis=1)
+
+
+def build_tracts(shapes, acs):
+    """Onondaga tract shapes with cleaned ACS columns and rates."""
+    onondaga = shapes[shapes["COUNTYFP"] == COUNTY].drop(columns="COUNTYFP")
+    return onondaga.merge(add_rates(clean_acs(acs)), on="GEOID")

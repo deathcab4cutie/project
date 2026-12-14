@@ -24,39 +24,71 @@ from redlining.settings import HOLC_GEOJSON_URL
 load_dotenv()
 
 # CENT portal: prints status code and the first 100 characters of the reply.
-r = requests.get("https://portal.app.cent-su.org/api/time/iso8601", 
-                 headers={"X-API-KEY": os.getenv("CENT_API_KEY", "")}, timeout=30)
-print("Portal:", r.status_code, r.text[:100]) # 200 = success
+r = requests.get(
+    "https://portal.app.cent-su.org/api/time/iso8601",
+    headers={"X-API-KEY": os.getenv("CENT_API_KEY", "")},
+    timeout=30,
+)
+print("Portal:", r.status_code, r.text[:100])  # 200 = success
 
 # Census ACS: median household income for Onondaga County tracts, taken off government census
-r = requests.get("https://api.census.gov/data/2024/acs/acs5", params={
-    "get": "NAME,B19013_001E", "for": "tract:*",
-    "in": "state:36 county:067", "key": os.getenv("CENSUS_API_KEY", "")}, timeout=60)
-rows = r.json() # list of lists, header is first row
-print("Census:", len(rows) - 1, "tracts; first row:", rows[1])  # tracts that return, first data row
+r = requests.get(
+    "https://api.census.gov/data/2024/acs/acs5",
+    params={
+        "get": "NAME,B19013_001E",
+        "for": "tract:*",
+        "in": "state:36 county:067",
+        "key": os.getenv("CENSUS_API_KEY", ""),
+    },
+    timeout=60,
+)
+rows = r.json()  # list of lists, header is first row
+print(
+    "Census:", len(rows) - 1, "tracts; first row:", rows[1]
+)  # tracts that return, first data row
 
 # HOLC 1937 grades for Syracuse (Mapping Inequality ArcGIS layer)
 # (Explored via the ArcGIS API; the pipeline reads Syracuse's GeoJSON download instead)
-HOLC_URL = ("https://services8.arcgis.com/4eSmkZn4Z1xN6dXf/ArcGIS/rest/services/"
-            "mappinginequality/FeatureServer/0/query")
-r = requests.get(HOLC_URL, params={
-        "where": "city='Syracuse' and state='NY'", "outFields": "*",
-        "outSR": 4326, "f": "geojson"}, timeout=60)
+HOLC_URL = (
+    "https://services8.arcgis.com/4eSmkZn4Z1xN6dXf/ArcGIS/rest/services/"
+    "mappinginequality/FeatureServer/0/query"
+)
+r = requests.get(
+    HOLC_URL,
+    params={
+        "where": "city='Syracuse' and state='NY'",
+        "outFields": "*",
+        "outSR": 4326,
+        "f": "geojson",
+    },
+    timeout=60,
+)
 features = r.json().get("features", [])
-print("HOLC:", len(features), "areas") # number of areas returned
-print("Grades:", Counter(f["properties"]["grade"] for f in features)) # counts of each grade
+print("HOLC:", len(features), "areas")  # number of areas returned
+print(
+    "Grades:", Counter(f["properties"]["grade"] for f in features)
+)  # counts of each grade
 if features:
-     print("Example:", features[0]["properties"])
+    print("Example:", features[0]["properties"])
 
 # check the two ungraded areas
 ungraded = [f["properties"] for f in features if f["properties"]["grade"] is None]
 for p in ungraded:
-    print("Ungraded:", p["label"], p["category"],
-          "res/com/ind:", p["residential"], p["commercial"], p["industrial"])
+    print(
+        "Ungraded:",
+        p["label"],
+        p["category"],
+        "res/com/ind:",
+        p["residential"],
+        p["commercial"],
+        p["industrial"],
+    )
 
 # HOLC area descriptions: appraiser notes (Scott Markley's tabulated file, all cities)
-MARKLEY_URL = ("https://s3.us-east-2.wasabisys.com/public-geospatial/"
-               "dkyajewyh/HOLC_DATA.GeoJSON") # link to the Markley notes GeoJSON file
+MARKLEY_URL = (
+    "https://s3.us-east-2.wasabisys.com/public-geospatial/"
+    "dkyajewyh/HOLC_DATA.GeoJSON"
+)  # link to the Markley notes GeoJSON file
 r = requests.get(MARKLEY_URL, timeout=180)
 all_notes = [f["properties"] for f in r.json().get("features", [])]
 syr_notes = [p for p in all_notes if "Syracuse" in str(p.values())]
@@ -72,19 +104,31 @@ print("On map, no notes:", sorted(map_ids - note_ids))
 print("In notes, not on map:", sorted(note_ids - map_ids))
 
 # check if there are different forms filled out
-print("Form types:", Counter(p["ADS_TYPE"] for p in syr_notes if p["CITY"] == "Syracuse"))
+print(
+    "Form types:", Counter(p["ADS_TYPE"] for p in syr_notes if p["CITY"] == "Syracuse")
+)
 
 # check loc of D1: will print lat and lon, which I can enter into Google Maps
-holc = gpd.GeoDataFrame.from_features(features, crs="EPSG:4326") # turns the HOLC data into a GeoDataFrame
+holc = gpd.GeoDataFrame.from_features(
+    features, crs="EPSG:4326"
+)  # turns the HOLC data into a GeoDataFrame
 d1 = holc[holc["label"] == "D1"]
-point = d1.geometry.representative_point().iloc[0] # gives a point inside polygon
+point = d1.geometry.representative_point().iloc[0]  # gives a point inside polygon
 print("D1:", d1["category"].iloc[0], "| point:", round(point.y, 5), round(point.x, 5))
 
 # print the other Syracuse D areas to match Markley's notes
 for p in syr_notes:
     if p["CITY"] == "Syracuse" and p["HOLC_GRADE"] == "D":
-        print(p["HOLC_ID"], p["OCC_CLASS"], p["P_FB"], p["FB_GROUP"],
-              p["P_BLACK"], p["MID_AGE"], p["REPAIR"], p["MORT_AV"])
+        print(
+            p["HOLC_ID"],
+            p["OCC_CLASS"],
+            p["P_FB"],
+            p["FB_GROUP"],
+            p["P_BLACK"],
+            p["MID_AGE"],
+            p["REPAIR"],
+            p["MORT_AV"],
+        )
 
 # check how many are missing fields in the remaining 48 areas from Markley
 notes_df = pd.DataFrame([p for p in syr_notes if p["CITY"] == "Syracuse"])
@@ -98,8 +142,10 @@ print(notes_df.groupby("OCC_CLASS")["MID_INC"].unique())
 print(notes_df.groupby("MORT_AV")["MORT_FHA"].unique())
 
 # Mapping Inequality's transcribed area descriptions; finding extra fields
-AD_URL = ("https://raw.githubusercontent.com/americanpanorama/"
-          "HOLC_Area_Description_Data/refs/heads/master/ad_data.json")
+AD_URL = (
+    "https://raw.githubusercontent.com/americanpanorama/"
+    "HOLC_Area_Description_Data/refs/heads/master/ad_data.json"
+)
 ads = requests.get(AD_URL, timeout=180).json()
 syr_ids = {f["properties"]["area_id"] for f in features}
 syr_ads = [a for a in ads if a.get("area_id") in syr_ids]
@@ -109,13 +155,26 @@ if syr_ads:
 
 # see what the data looks like with A areas
 for a in syr_ads[:5]:
-    print(a["label"], "|", a["home_ownership"], "|", a["occupancy"], "|",
-          a["construction"], "|", a["price_range_dollars_1937"])
+    print(
+        a["label"],
+        "|",
+        a["home_ownership"],
+        "|",
+        a["occupancy"],
+        "|",
+        a["construction"],
+        "|",
+        a["price_range_dollars_1937"],
+    )
 
 # NRHP landmarks in Syracuse from Wikipedia list
-WIKI = ("https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_"
-        "listings_in_Syracuse,_New_York")
-tables = pd.read_html(WIKI, storage_options={"User-Agent": "IST356 project (ahu116@syr.edu)"}) # use my own email
+WIKI = (
+    "https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_"
+    "listings_in_Syracuse,_New_York"
+)
+tables = pd.read_html(
+    WIKI, storage_options={"User-Agent": "IST356 project (ahu116@syr.edu)"}
+)  # use my own email
 nrhp = next(t for t in tables if "Name on the Register" in t.columns)
 print("NRHP:", len(nrhp), "rows; columns:", list(nrhp.columns))
 print(nrhp.head(3).to_string())
@@ -123,7 +182,9 @@ print(nrhp.head(3).to_string())
 # quick count to check row issues
 print("Decimal coords:", nrhp["Location"].str.contains(" / ").sum(), "of", len(nrhp))
 print("Missing neighborhood:", nrhp["Neighborhood"].isna().sum())
-print("Districts:", nrhp["Name on the Register"].str.contains("Historic District").sum())
+print(
+    "Districts:", nrhp["Name on the Register"].str.contains("Historic District").sum()
+)
 
 # Census tract shapes (cartographic boundary file), matched to ACS rows
 TRACTS_URL = "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_36_tract_500k.zip"
@@ -131,8 +192,14 @@ tract_shapes = gpd.read_file(TRACTS_URL)
 tract_shapes = tract_shapes[tract_shapes["COUNTYFP"] == "067"]
 acs_geoids = {r[2] + r[3] + r[4] for r in rows[1:]}
 shape_geoids = set(tract_shapes["GEOID"])
-print("Tract shapes:", len(tract_shapes), "| match ACS:", len(shape_geoids & acs_geoids),
-      "of", len(acs_geoids))
+print(
+    "Tract shapes:",
+    len(tract_shapes),
+    "| match ACS:",
+    len(shape_geoids & acs_geoids),
+    "of",
+    len(acs_geoids),
+)
 
 # # city parcels (GeoJSON download, 2026 Q3): count and field names
 # PARCELS_GEOJSON = ("https://data.syr.gov/api/download/v1/items/"

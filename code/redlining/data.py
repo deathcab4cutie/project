@@ -81,7 +81,9 @@ def fetch_nrhp(raw_path=NRHP_RAW):
     """Syracuse's National Register list from Wikipedia, downloaded once."""
     if os.path.exists(raw_path):
         return pd.read_csv(raw_path)
-    tables = pd.read_html(NRHP_URL, match="Name on the Register", storage_options=USER_AGENT)
+    tables = pd.read_html(
+        NRHP_URL, match="Name on the Register", storage_options=USER_AGENT
+    )
     df = tables[0]
     df.to_csv(raw_path, index=False)
     return df
