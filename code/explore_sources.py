@@ -98,6 +98,11 @@ print("Area descriptions:", len(ads), "total,", len(syr_ads), "Syracuse")
 if syr_ads:
     print("Fields:", list(syr_ads[0].keys()))
 
+# see what the data looks like with A areas
+for a in syr_ads[:5]:
+    print(a["label"], "|", a["home_ownership"], "|", a["occupancy"], "|",
+          a["construction"], "|", a["price_range_dollars_1937"])
+
 '''
 
 ***Results (12/13/2026, 10:39 PM):***
@@ -196,6 +201,7 @@ FB group not applicable for regions without foreign-born groups
 ***Results (12/14/2026, 3:16 AM):***
 all poor neighborhood marked as MORT_FHA=0.0, so I filled it in on the csv file.
 
+
 ***Results (12/14/2026, 3:23 AM):***
 **AI SUGGESTED IMPORTANT FIELDS**
 - home_ownership
@@ -203,5 +209,13 @@ all poor neighborhood marked as MORT_FHA=0.0, so I filled it in on the csv file.
 - price_range_dollars_1937
 - occupancy
 - clarifying_remarks
+
+
+***Results (12/14/2026, 3:32 AM):***
+A1 | 80% | 95% | Frame, brick stucco and stone | 5,500 - 9,500
+A2 | 75% | 95% | (Spanish architecture) Stucco and brick veneer | 5,000 - 10,000
+A3 | 90% | 98% | (Colonial type, stucco, stone) Frame - brick - veneer | 6,500 - 10,000
+A4 | 85% | 98% | Frame, brick veneer, stucco and stone | 5,000 - 10,000
+A5 | 90% | 99% | Frame, brick, brick veneer and stucco | 5,000 - 9,000
 
 '''
