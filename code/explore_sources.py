@@ -116,6 +116,15 @@ print("Decimal coords:", nrhp["Location"].str.contains(" / ").sum(), "of", len(n
 print("Missing neighborhood:", nrhp["Neighborhood"].isna().sum())
 print("Districts:", nrhp["Name on the Register"].str.contains("Historic District").sum())
 
+# Census tract shapes (cartographic boundary file), matched to ACS rows
+TRACTS_URL = "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_36_tract_500k.zip"
+tract_shapes = gpd.read_file(TRACTS_URL)
+tract_shapes = tract_shapes[tract_shapes["COUNTYFP"] == "067"]
+acs_geoids = {r[2] + r[3] + r[4] for r in rows[1:]}
+shape_geoids = set(tract_shapes["GEOID"])
+print("Tract shapes:", len(tract_shapes), "| match ACS:", len(shape_geoids & acs_geoids),
+      "of", len(acs_geoids))
+
 '''
 
 ***Results (12/13/2026, 10:39 PM):***
@@ -251,5 +260,11 @@ A5 | 90% | 99% | Frame, brick, brick veneer and stucco | 5,000 - 9,000
 Decimal coords: 127 of 127
 Missing neighborhood: 25
 Districts: 12
+
+- I don't actually need the CENT portal since Wikipedia provides exact locations
+
+
+***Results (12/14/2026, 3:50 AM):***
+All 142 census tracts have both shapes and ACS data, so the join will be clean!
 
 '''
