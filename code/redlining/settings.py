@@ -12,6 +12,8 @@ load_dotenv()
 CACHE_DIR = "cache"
 RAW_DIR = "data/raw"
 ACS_RAW = os.path.join(RAW_DIR, "acs_raw.csv")
+HOLC_RAW = os.path.join(RAW_DIR, "holc_raw.parquet")
+PARCELS_RAW = os.path.join(RAW_DIR, "parcels_raw.parquet")
 CLEAN_DIR = "data/clean"
 MANUAL_DIR = "data/manual"
 
@@ -30,6 +32,7 @@ TRACTS_URL = "https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_36_tract_50
 
 # HOLC 1937 map and area descriptions
 HOLC_GEOJSON_URL = "https://dsl.richmond.edu/panorama/redlining/static/citiesData/NYSyracuse1937/geojson.json"
+HOLC_COLUMNS = ["area_id", "label", "grade", "category_id", "residential", "commercial", "industrial"]
 MARKLEY_URL = ("https://s3.us-east-2.wasabisys.com/public-geospatial/"
                "dkyajewyh/HOLC_DATA.GeoJSON")
 AD_URL = ("https://raw.githubusercontent.com/americanpanorama/"
