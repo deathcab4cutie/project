@@ -9,6 +9,12 @@ from redlining.data import (
     fetch_nrhp,
     load_geojson,
 )
+from redlining.features import (
+    add_rates,
+    clean_acs,
+    clean_holc,
+    clean_parcels,
+)
 from redlining.settings import (
     HOLC_COLUMNS,
     HOLC_GEOJSON_URL,
@@ -18,10 +24,6 @@ from redlining.settings import (
     PARCELS_RAW,
     TRACTS_RAW,
     TRACTS_URL,
-)
-from redlining.features import(
-    add_rates,
-    clean_acs,
 )
 
 # Load and display information about each dataset
@@ -56,6 +58,27 @@ print("NRHP:", len(nrhp))
 tracts_acs = add_rates(clean_acs(acs))
 print(tracts_acs[["GEOID", "median_income", "pct_owner", "pct_black"]].describe())
 print("Missing income:", tracts_acs["median_income"].isna().sum())
+
+print(holc[holc["grade"].isna()][["area_id", "label", "category_id"]])
+print(holc["category_id"].value_counts())
+
+print(parcels["yr_built"].describe())
+print("yr_built = 0:", (parcels["yr_built"] == 0).sum())
+for col in ["NREligible", "LPSS", "IPSVacant", "WTR_ACTIVE"]:
+    print(col, parcels[col].value_counts(dropna=False).head(6).to_dict())
+
+print(nrhp.columns.tolist())
+print(ads.head(3).to_string())
+
+low_owner = tracts_acs[tracts_acs["pct_owner"] < 10]
+print(low_owner[["GEOID", "NAME", "pct_owner", "pop_total"]])
+
+from redlining.features import clean_holc, clean_parcels
+
+print(clean_holc(holc)["grade"].value_counts())
+p = clean_parcels(parcels)
+print("Unknown year:", p["yr_built"].isna().sum(), "| round years:", p["round_year"].sum())
+print("NR listed:", p["nr_listed"].sum(), "| local protected:", p["local_protected"].sum(), "| vacant:", p["is_vacant"].sum())
 
 """
 ***Results (12/14/2026, 5:54 AM):***
@@ -114,4 +137,79 @@ Incomes: from $17,765 to $156,944 across the county
 Most high-income tracts are suburbs, which will drop out once I overlay the HOLC map.
 pct_owner ranges from 0 to 100
 A 0% tract is probably student housing near SU
+
+
+***Results (12/14/2026, 6:50 AM):***
+    area_id       label  category_id
+49    11403  Commercial          205
+50    11404  Industrial           16
+category_id
+2      19
+3      19
+4       6
+1       5
+205     1
+16      1
+Name: count, dtype: int64
+count    41218.000000
+mean      1703.538017
+std        621.649565
+min          0.000000
+25%       1900.000000
+50%       1924.000000
+75%       1945.000000
+max       2026.000000
+Name: yr_built, dtype: float64
+yr_built = 0: 4835
+NREligible {' ': 36941, 'NR Listed': 3252, 'NR Eligible (SHPO)': 937, 'NR non-contributing': 88}
+LPSS {' ': 39987, 'Eligible/Architecturally Significant': 732, 'Local Protected Site or Local District': 499}
+IPSVacant {' ': 39695, 'Residential': 1349, 'Commercial': 174}
+WTR_ACTIVE {'A': 33175, ' ': 6773, 'I': 1192, 'MULT ACCOUNTS - CONFLICTING ACTIVITY': 78}
+['[3]', 'Name on the Register', 'Image', 'Date listed[4]', 'Location', 'Neighborhood', 'Description']
+   area_id label home_ownership occupancy                                           construction price_range_dollars_1937
+0     5232    A1            80%       95%                          Frame, brick stucco and stone            5,500 - 9,500
+1     5225    A2            75%       95%         (Spanish architecture) Stucco and brick veneer           5,000 - 10,000
+2     5223    A3            90%       98%  (Colonial type, stucco, stone) Frame - brick - veneer           6,500 - 10,000
+          GEOID                                            NAME  pct_owner  pop_total
+0   36067000100       Census Tract 1; Onondaga County; New York   7.818411       1225
+4   36067000501    Census Tract 5.01; Onondaga County; New York   6.652587       2133
+12  36067001600      Census Tract 16; Onondaga County; New York   9.421182       2936
+19  36067002300      Census Tract 23; Onondaga County; New York   2.473834       1669
+24  36067003200      Census Tract 32; Onondaga County; New York   4.749874       3315
+25  36067003400      Census Tract 34; Onondaga County; New York   9.956710       2147
+32  36067004200      Census Tract 42; Onondaga County; New York   4.906771       2536
+33  36067004301   Census Tract 43.01; Onondaga County; New York   0.000000       1877
+34  36067004302   Census Tract 43.02; Onondaga County; New York   0.000000       8028
+53  36067006102   Census Tract 61.02; Onondaga County; New York   9.062980       2022
+71  36067011102  Census Tract 111.02; Onondaga County; New York   5.331882       3540
+
+HOLC: two ungraded areas
+- label = "Commercial"
+- label = "Industrial"
+-> filling grade from label gives them their own groups
+
+Parcels:
+- 4,835 parcels have year built = 0, meaning unknown
+- Blank values are a single space " "; not actually empty, so they need stripping
+- 3,252 parcels are "NR Listed", compared with 127 entries on Wikipedia
+-> Every parcel inside a historic district counts as listed
+-> The parcel field measures recognition lot by lot instead of center point
+- 11 tracts are under 10% owner-occupied
+-> Low ownership is common across the city (not just in one tract) 
+-> Tracts 43.01 and 43.02: 0% (SU?)
+
+
+***Results (12/14/2026, 7:14 AM):***
+grade
+B             19
+C             19
+D              6
+A              5
+Commercial     1
+Industrial     1
+Name: count, dtype: int64
+Unknown year: 4835 | round years: 3596
+NR listed: 3252 | local protected: 499 | vacant: 1523
+
+
 """

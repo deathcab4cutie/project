@@ -1,6 +1,13 @@
 import pandas as pd
 
-from redlining.features import add_rates, clean_acs, rate
+from redlining.features import (
+    add_rates,
+    clean_acs,
+    clean_holc,
+    clean_parcels,
+    clean_year_built,
+    rate,
+)
 from redlining.settings import ACS_VARS
 
 
@@ -25,3 +32,30 @@ def test_add_rates_adds_percent_columns():
         {**{code: ["10"] for code in ACS_VARS}, "NAME": ["T"], "state": ["36"], "county": ["067"], "tract": ["000100"]}
     )))
     assert df["pct_owner"][0] == 100
+
+
+def test_clean_holc_fills_ungraded_areas():
+    holc = pd.DataFrame({"grade": ["D", None], "label": ["D3", "Commercial"], "category_id": [4, 205]})
+    df = clean_holc(holc)
+    assert list(df["grade"]) == ["D", "Commercial"]
+    assert df["UNIQUE_ID"][0] == "NY_Syracuse_D3"
+
+
+def test_clean_year_built_zero_is_missing():
+    result = clean_year_built(pd.Series([0, 1924]))
+    assert pd.isna(result[0])
+    assert result[1] == 1924
+
+
+def test_clean_parcels_status_flags():
+    parcels = pd.DataFrame({
+        "yr_built": [1900, 0],
+        "NREligible": ["NR Listed", " "],
+        "LPSS": [" ", "Local Protected Site or Local District"],
+        "IPSVacant": [" ", "Residential"],
+    })
+    df = clean_parcels(parcels)
+    assert list(df["nr_listed"]) == [True, False]
+    assert list(df["local_protected"]) == [False, True]
+    assert list(df["is_vacant"]) == [False, True]
+    assert df["round_year"][0]
