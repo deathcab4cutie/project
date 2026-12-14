@@ -3,6 +3,15 @@
 Exploration:
 confirm each data source responds before building the pipeline.
 
+Sources:
+Census ACS
+tract shapes
+the HOLC map
+Markley's notes plus D1
+the transcribed form fields
+the NRHP list
+the parcels
+
 """
 
 import os
@@ -12,6 +21,7 @@ import geopandas as gpd
 import pandas as pd
 import requests
 from dotenv import load_dotenv
+from redlining.settings import HOLC_GEOJSON_URL
 
 load_dotenv()
 
@@ -126,12 +136,17 @@ shape_geoids = set(tract_shapes["GEOID"])
 print("Tract shapes:", len(tract_shapes), "| match ACS:", len(shape_geoids & acs_geoids),
       "of", len(acs_geoids))
 
-# city parcels (GeoJSON download, 2026 Q3): count and field names
-PARCELS_GEOJSON = ("https://data.syr.gov/api/download/v1/items/"
-                   "ffe3f6b2d01448eba3b1b0426055be51/geojson?layers=0")
-parcels = gpd.read_file(PARCELS_GEOJSON)
-print("Parcels:", len(parcels))
-print("Parcel fields:", list(parcels.columns))
+# # city parcels (GeoJSON download, 2026 Q3): count and field names
+# PARCELS_GEOJSON = ("https://data.syr.gov/api/download/v1/items/"
+#                    "ffe3f6b2d01448eba3b1b0426055be51/geojson?layers=0")
+# parcels = gpd.read_file(PARCELS_GEOJSON)
+# print("Parcels:", len(parcels))
+# print("Parcel fields:", list(parcels.columns))
+
+# HOLC map from Mapping Inequality's GeoJSON download
+holc = gpd.read_file(HOLC_GEOJSON_URL)
+print(len(holc), holc.columns.tolist())
+print(holc["grade"].value_counts(dropna=False))
 
 """
 
