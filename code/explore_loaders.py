@@ -4,6 +4,7 @@ Exploration: run the loaders once and check what they saved in data/raw.
 
 import geopandas as gpd
 import pandas as pd
+
 from redlining.data import (
     fetch_acs,
     fetch_area_descriptions,
@@ -122,6 +123,11 @@ print("Tracts with a HOLC score:", t["holc_score"].notna().sum())
 print(t["dominant_grade"].value_counts())
 print(t["graded_share"].describe())
 print("Tracts at least 25% graded:", (t["graded_share"] >= 0.25).sum())
+
+p = gpd.read_parquet("data/clean/parcels.parquet")
+lm = gpd.read_parquet("data/clean/landmarks.parquet")
+print(p["grade"].value_counts(dropna=False))
+print(lm["grade"].value_counts(dropna=False))
 
 """
 ***Results (12/14/2026, 5:54 AM):***
@@ -330,5 +336,34 @@ Name: graded_share, dtype: float64
 
 ***Results (12/14/2026, 8:38 AM):***
 Tracts at least 25% graded: 58
+
+
+***Results (12/14/2026, 8:55 AM):***
+grade
+B             14965
+C             13174
+A              3583
+D              3376
+NaN            2409
+Commercial     2370
+Industrial     1341
+Name: count, dtype: int64
+grade
+Commercial    35
+B             22
+A             20
+C             16
+Industrial    14
+NaN           12
+D              8
+Name: count, dtype: int64
+
+- ~94% of today's parcels fall inside a 1937 area, so HOLC graded almost the whole city of that time.
+- Downtown (Commercial) has by far the most landmarks
+- A areas have about 4 times the landmark rate of C areas
+- D comes out above B and C, but with only 8 landmarks
+-> however, each historic district counts only once no matter how many lots it covers
+-> will look at parcel data
+
 
 """

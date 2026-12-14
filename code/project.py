@@ -9,6 +9,7 @@ to test, plus a main block so you can also run the file as a program:
 
 import os
 
+import geopandas as gpd
 import pandas as pd
 from redlining import data, features, geo
 from redlining.settings import (
@@ -27,16 +28,19 @@ from redlining.settings import (
 
 def main():
     """Load every source, clean it and save the results in data/clean."""
-    holc = features.clean_holc(
-        data.load_geojson(HOLC_GEOJSON_URL, HOLC_RAW, HOLC_COLUMNS)
-    )
+    holc = features.clean_holc(data.load_geojson(HOLC_GEOJSON_URL, HOLC_RAW, HOLC_COLUMNS))
     shapes = data.load_geojson(TRACTS_URL, TRACTS_RAW, ["GEOID", "COUNTYFP"])
     tracts = features.build_tracts(shapes, data.fetch_acs())
     tracts = tracts.merge(geo.holc_score_by_tract(tracts, holc), on="GEOID", how="left")
     parcels = features.clean_parcels(
         data.load_geojson(PARCELS_GEOJSON_URL, PARCELS_RAW, PARCEL_COLUMNS)
     )
+    parcels = geo.grade_points(parcels.set_geometry(parcels.representative_point()), holc)
     landmarks = features.clean_nrhp(data.fetch_nrhp())
+    landmarks = gpd.GeoDataFrame(
+        landmarks, geometry=gpd.points_from_xy(landmarks["lon"], landmarks["lat"]), crs=4326
+    )
+    landmarks = geo.grade_points(landmarks, holc)
     manual = pd.read_csv(MANUAL_NOTES)
     markley = features.clean_markley(data.fetch_holc_notes(), manual)
     descriptions = features.clean_area_descriptions(
