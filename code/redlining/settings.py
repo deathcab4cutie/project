@@ -11,11 +11,18 @@ load_dotenv()
 # Folders (relative to the repo root; conftest.py runs tests from there too)
 CACHE_DIR = "cache"
 RAW_DIR = "data/raw"
-ACS_RAW = os.path.join(RAW_DIR, "acs_raw.csv")
-HOLC_RAW = os.path.join(RAW_DIR, "holc_raw.parquet")
-PARCELS_RAW = os.path.join(RAW_DIR, "parcels_raw.parquet")
 CLEAN_DIR = "data/clean"
 MANUAL_DIR = "data/manual"
+
+# Raw downloads (saved once, reused on later runs)
+ACS_RAW = os.path.join(RAW_DIR, "acs_raw.csv")
+TRACTS_RAW = os.path.join(RAW_DIR, "tracts_raw.parquet")
+HOLC_RAW = os.path.join(RAW_DIR, "holc_raw.parquet")
+HOLC_NOTES_RAW = os.path.join(RAW_DIR, "holc_notes_raw.parquet")
+AREA_DESC_RAW = os.path.join(RAW_DIR, "area_desc_raw.csv")
+PARCELS_RAW = os.path.join(RAW_DIR, "parcels_raw.parquet")
+NRHP_RAW = os.path.join(RAW_DIR, "nrhp_raw.csv")
+MANUAL_NOTES = os.path.join(MANUAL_DIR, "holc_notes_manual.csv")
 
 # API keys
 CENSUS_API_KEY = os.getenv("CENSUS_API_KEY", "")
@@ -39,7 +46,6 @@ AD_URL = ("https://raw.githubusercontent.com/americanpanorama/"
           "HOLC_Area_Description_Data/refs/heads/master/ad_data.json")
 AD_FIELDS = ["area_id", "label", "home_ownership", "occupancy",
              "construction", "price_range_dollars_1937"]
-MANUAL_NOTES = os.path.join(MANUAL_DIR, "holc_notes_manual.csv")
 
 # City parcels, 2026 Q3
 PARCELS_GEOJSON_URL = ("https://data.syr.gov/api/download/v1/items/"
