@@ -88,6 +88,16 @@ print(notes_df["INC_FLAG"].value_counts())
 print(notes_df.groupby("OCC_CLASS")["MID_INC"].unique())
 print(notes_df.groupby("MORT_AV")["MORT_FHA"].unique())
 
+# Mapping Inequality's transcribed area descriptions; finding extra fields
+AD_URL = ("https://raw.githubusercontent.com/americanpanorama/"
+          "HOLC_Area_Description_Data/refs/heads/master/ad_data.json")
+ads = requests.get(AD_URL, timeout=180).json()
+syr_ids = {f["properties"]["area_id"] for f in features}
+syr_ads = [a for a in ads if a.get("area_id") in syr_ids]
+print("Area descriptions:", len(ads), "total,", len(syr_ads), "Syracuse")
+if syr_ads:
+    print("Fields:", list(syr_ads[0].keys()))
+
 '''
 
 ***Results (12/13/2026, 10:39 PM):***
@@ -185,4 +195,13 @@ FB group not applicable for regions without foreign-born groups
 
 ***Results (12/14/2026, 3:16 AM):***
 all poor neighborhood marked as MORT_FHA=0.0, so I filled it in on the csv file.
+
+***Results (12/14/2026, 3:23 AM):***
+**AI SUGGESTED IMPORTANT FIELDS**
+- home_ownership
+- construction
+- price_range_dollars_1937
+- occupancy
+- clarifying_remarks
+
 '''
