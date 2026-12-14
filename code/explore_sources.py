@@ -7,6 +7,7 @@ confirm each data source responds before building the pipeline.
 
 import os
 from collections import Counter
+import geopandas as gpd
 
 import requests
 from dotenv import load_dotenv
@@ -53,6 +54,21 @@ print("Notes:", len(all_notes), "areas total,", len(syr_notes), "mention Syracus
 if syr_notes:
       print("Fields:", list(syr_notes[0].keys()))
       print("Example:", {k: str(v)[:80] for k, v in syr_notes[0].items()})
+
+# there are 48 Syracuse note rows, but 49 graded areas on the map: check which one is missing
+map_ids = {f["properties"]["label"] for f in features if f["properties"]["grade"]}
+note_ids = {p["HOLC_ID"] for p in syr_notes if p["CITY"] == "Syracuse"}
+print("On map, no notes:", sorted(map_ids - note_ids))
+print("In notes, not on map:", sorted(note_ids - map_ids))
+
+# check if there are different forms filled out
+print("Form types:", Counter(p["ADS_TYPE"] for p in syr_notes if p["CITY"] == "Syracuse"))
+
+# check loc of D1: will print lat and lon, which I can enter into Google Maps
+holc = gpd.GeoDataFrame.from_features(features, crs="EPSG:4326") # turns the HOLC data into a GeoDataFrame
+d1 = holc[holc["label"] == "D1"]
+point = d1.geometry.representative_point().iloc[0] # gives a point inside polygon
+print("D1:", d1["category"].iloc[0], "| point:", round(point.y, 5), round(point.x, 5))
 
 '''
 
@@ -109,4 +125,21 @@ Fields:
     'AGE_FLAG': **AI EXPLANATION** The building age was estimated the same way
 
 important note: if A areas show Good and 1.0 while D areas show Poor or None and 0.0, it is direct evidence that 1937 grades lined up with real differences in access to credit. This is redlining!
+
+
+***Results (12/14/2026, 12:34 AM):***
+Found the missing area!
+D1 missing from notes -> 1937 baseline for D = 5 of 6 areas
+Next: try to find D1 on the map and see if it is a mistake
+
+one form type for all 48 areas (x3940), so I can drop ADS_TYPE from the final dataset when I clean the data.
+
+***Results (12/14/2026, 12:53 AM):***
+(lat, lon) of D1: (43.05763 -76.11082)
+- D1 is a pretty big area, and it could skew data
+- possibly hand copy data off the website to fill in the gap? Mimic CSV format
+- website offers csv files of descriptions, and spatial data crosswalked to 2020 and 2010 census tracts as geopackages and geojson on GitHub
+
+
+
 '''
