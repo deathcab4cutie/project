@@ -6,7 +6,10 @@ from redlining.features import (
     clean_holc,
     clean_parcels,
     clean_year_built,
+    construction_flags,
     parse_coords,
+    parse_percent,
+    parse_price_range,
     rate,
     split_listing,
 )
@@ -73,3 +76,21 @@ def test_parse_coords_makes_west_negative():
     df = parse_coords(pd.Series(["S. Clinton St. 43°02′49″N 76°09′18″W / 43.046944°N 76.155°W"]))
     assert df["lat"][0] == 43.046944
     assert df["lon"][0] == -76.155
+
+
+def test_parse_percent():
+    result = parse_percent(pd.Series(["80%", "95 %", None]))
+    assert list(result[:2]) == [80.0, 95.0]
+    assert pd.isna(result[2])
+
+
+def test_parse_price_range_midpoint():
+    result = parse_price_range(pd.Series(["5,500 - 9,500", "$1,000-3,000", "4,000"]))
+    assert list(result) == [7500.0, 2000.0, 4000.0]
+
+
+def test_construction_flags():
+    df = construction_flags(pd.Series(["(Spanish architecture) Stucco and brick veneer"]))
+    assert df["has_stucco"][0] and df["has_brick"][0]
+    assert not df["has_frame"][0]
+    assert df["style_note"][0] == "Spanish architecture"

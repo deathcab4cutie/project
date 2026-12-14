@@ -2,6 +2,8 @@
 Exploration: run the loaders once and check what they saved in data/raw.
 """
 
+import pandas as pd
+
 from redlining.data import (
     fetch_acs,
     fetch_area_descriptions,
@@ -12,7 +14,9 @@ from redlining.data import (
 from redlining.features import (
     add_rates,
     clean_acs,
+    clean_area_descriptions,
     clean_holc,
+    clean_markley,
     clean_nrhp,
     clean_parcels,
 )
@@ -20,6 +24,7 @@ from redlining.settings import (
     HOLC_COLUMNS,
     HOLC_GEOJSON_URL,
     HOLC_RAW,
+    MANUAL_NOTES,
     PARCEL_COLUMNS,
     PARCELS_GEOJSON_URL,
     PARCELS_RAW,
@@ -83,6 +88,15 @@ n = clean_nrhp(nrhp)
 print(n[["lat", "lon", "date_listed"]].isna().sum())
 print("Districts:", n["is_district"].sum())
 print(n["lat"].describe())
+
+manual = pd.read_csv(MANUAL_NOTES)
+markley = clean_markley(notes, manual)
+print("Markley + D1:", len(markley), "| hand-copied:", markley["hand_copied"].sum())
+
+desc = clean_area_descriptions(ads, manual)
+print("Descriptions:", len(desc))
+print(desc[["pct_owner_1937", "occupancy_1937", "price_1937"]].isna().sum())
+print(desc[["label", "pct_owner_1937", "price_1937", "price_1937_in_2024_dollars", "style_note"]].head(6))
 
 """
 ***Results (12/14/2026, 5:54 AM):***
@@ -252,6 +266,22 @@ max       43.075036
 Name: lat, dtype: float64
 
 - I was using the wrong characters
+
+
+***Results (12/14/2026, 7:54 AM):***
+Markley + D1: 49 | hand-copied: 1
+Descriptions: 49
+pct_owner_1937    0
+occupancy_1937    0
+price_1937        0
+dtype: int64
+  label  pct_owner_1937  price_1937  price_1937_in_2024_dollars                    style_note
+0    A1            80.0      7500.0               163379.687500                           NaN
+1    A2            75.0      7500.0               163379.687500          Spanish architecture
+2    A3            90.0      8250.0               179717.656250  Colonial type, stucco, stone
+3    A4            85.0      7500.0               163379.687500                           NaN
+4    A5            90.0      7000.0               152487.708333                           NaN
+5    B1            75.0      5000.0               108919.791667                           NaN
 
 
 """

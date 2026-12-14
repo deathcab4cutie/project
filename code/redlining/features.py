@@ -4,7 +4,12 @@ Cleaning: turn each raw table into readable columns.
 
 import pandas as pd
 
-from redlining.settings import ACS_VARS
+from redlining.settings import (
+    ACS_VARS,
+    AD_TEXT_FIELDS,
+    CPI_1937_TO_2024,
+    MARKLEY_COLUMNS,
+)
 
 
 def clean_acs(acs):
@@ -91,3 +96,44 @@ def clean_nrhp(nrhp):
     df["description"] = df["description"].str.replace(r"\[\d+\]", "", regex=True)
     df["is_district"] = df["name"].str.contains("Historic District")
     return df.drop(columns=["listing", "location"])
+
+
+def clean_markley(notes, manual):
+    """Markley's 48 coded areas plus D1's hand-copied row, with a flag for D1."""
+    df = pd.concat([notes[MARKLEY_COLUMNS], manual[MARKLEY_COLUMNS]], ignore_index=True)
+    df["hand_copied"] = df["HOLC_ID"].isin(manual["HOLC_ID"])
+    return df
+
+
+def parse_percent(text):
+    """'80%' or '95 %' -> 80.0, 95.0; blank -> NaN."""
+    return text.str.extract(r"(\d+)")[0].astype(float)
+
+
+def parse_price_range(text):
+    """'5,500 - 9,500' -> 7500.0 (midpoint); a single price stays as it is."""
+    parts = text.str.replace(",", "").str.extract(r"(\d+)(?:\D+(\d+))?").astype(float)
+    return parts.mean(axis=1)
+
+
+def construction_flags(text):
+    """True/false columns for each material, plus the style note in parentheses."""
+    low = text.str.lower()
+    return pd.DataFrame({
+        "has_frame": low.str.contains("frame"),
+        "has_brick": low.str.contains("brick"),
+        "has_stucco": low.str.contains("stucco"),
+        "has_stone": low.str.contains("stone"),
+        "style_note": text.str.extract(r"\((.*?)\)")[0],
+    })
+
+
+def clean_area_descriptions(ads, manual):
+    """The four 1937 form fields for all 49 areas (D1 from the manual CSV), parsed into numbers and flags."""
+    d1 = manual.rename(columns={"HOLC_ID": "label"})[["label"] + AD_TEXT_FIELDS]
+    df = pd.concat([ads[["label"] + AD_TEXT_FIELDS], d1], ignore_index=True)
+    df["pct_owner_1937"] = parse_percent(df["home_ownership"])
+    df["occupancy_1937"] = parse_percent(df["occupancy"])
+    df["price_1937"] = parse_price_range(df["price_range_dollars_1937"])
+    df["price_1937_in_2024_dollars"] = df["price_1937"] * CPI_1937_TO_2024
+    return pd.concat([df, construction_flags(df["construction"])], axis=1)

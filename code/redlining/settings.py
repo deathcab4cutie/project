@@ -54,8 +54,13 @@ MARKLEY_URL = ("https://s3.us-east-2.wasabisys.com/public-geospatial/"
                "dkyajewyh/HOLC_DATA.GeoJSON")
 AD_URL = ("https://raw.githubusercontent.com/americanpanorama/"
           "HOLC_Area_Description_Data/refs/heads/master/ad_data.json")
-AD_FIELDS = ["area_id", "label", "home_ownership", "occupancy",
-             "construction", "price_range_dollars_1937"]
+AD_TEXT_FIELDS = ["home_ownership", "occupancy",
+                  "construction", "price_range_dollars_1937"]
+AD_FIELDS = ["area_id", "label"] + AD_TEXT_FIELDS
+MARKLEY_COLUMNS = ["UNIQUE_ID", "HOLC_ID", "HOLC_GRADE", "P_BLACK", "P_FB", "FB_GROUP", "OCC_CLASS",
+                   "MID_INC", "MID_AGE", "REPAIR", "MORT_AV", "MORT_FHA", "FB_FLAG", "INC_FLAG", "AGE_FLAG"]
+# CPI-U annual averages (BLS, 1982-84=100): 1937 = 14.4, 2024 = 313.689
+CPI_1937_TO_2024 = 313.689 / 14.4
 
 # City parcels, 2026 Q3
 PARCELS_GEOJSON_URL = ("https://data.syr.gov/api/download/v1/items/"
@@ -67,4 +72,3 @@ PARCEL_COLUMNS = ["SBL", "yr_built", "total_av", "LU_parcel", "n_ResUnits",
 NRHP_URL = ("https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_"
             "listings_in_Syracuse,_New_York")
 USER_AGENT = {"User-Agent": "IST356 project (ahu116@syr.edu)"}
-
