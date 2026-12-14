@@ -1,7 +1,5 @@
 """
-
-Project settings: data source URLs, column lists, file paths and API keys
-
+Project settings: data source URLs, column lists, file paths and API keys.
 """
 
 import os
@@ -13,6 +11,7 @@ load_dotenv()
 # Folders (relative to the repo root; conftest.py runs tests from there too)
 CACHE_DIR = "cache"
 RAW_DIR = "data/raw"
+ACS_RAW = os.path.join(RAW_DIR, "acs_raw.csv")
 CLEAN_DIR = "data/clean"
 MANUAL_DIR = "data/manual"
 

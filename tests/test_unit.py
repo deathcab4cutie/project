@@ -2,6 +2,7 @@
 
 Write tests like these for the functions in your project.
 """
+# ruff: noqa: EXE002
 
 from project import shout, word_count
 

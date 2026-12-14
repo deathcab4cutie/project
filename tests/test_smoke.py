@@ -4,6 +4,7 @@ It runs code/project.py the same way you would from a terminal. Add a test like
 this for each program in your project (for a Streamlit app, see
 streamlit.testing.v1.AppTest).
 """
+# ruff: noqa: EXE002
 
 import subprocess
 import sys
@@ -14,6 +15,7 @@ def test_project_runs():
         [sys.executable, "code/project.py"],
         capture_output=True,
         text=True,
+        check=False,
         timeout=60,
     )
     assert result.returncode == 0, result.stderr

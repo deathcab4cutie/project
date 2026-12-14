@@ -7,3 +7,4 @@ python-dotenv
 geopandas
 folium
 streamlit-folium
+ruff

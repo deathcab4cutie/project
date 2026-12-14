@@ -5,6 +5,7 @@ to test, plus a main block so you can also run the file as a program:
 
     python code/project.py
 """
+# ruff: noqa: EXE002
 
 
 def word_count(text: str) -> int:

@@ -1,5 +1,4 @@
 """
-
 Exploration:
 confirm each data source responds before building the pipeline.
 
@@ -11,7 +10,6 @@ Markley's notes plus D1
 the transcribed form fields
 the NRHP list
 the parcels
-
 """
 
 import os
