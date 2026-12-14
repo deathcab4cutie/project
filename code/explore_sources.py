@@ -7,8 +7,9 @@ confirm each data source responds before building the pipeline.
 
 import os
 from collections import Counter
-import geopandas as gpd
 
+import geopandas as gpd
+import pandas as pd
 import requests
 from dotenv import load_dotenv
 
@@ -69,6 +70,23 @@ holc = gpd.GeoDataFrame.from_features(features, crs="EPSG:4326") # turns the HOL
 d1 = holc[holc["label"] == "D1"]
 point = d1.geometry.representative_point().iloc[0] # gives a point inside polygon
 print("D1:", d1["category"].iloc[0], "| point:", round(point.y, 5), round(point.x, 5))
+
+# print the other Syracuse D areas to match Markley's notes
+for p in syr_notes:
+    if p["CITY"] == "Syracuse" and p["HOLC_GRADE"] == "D":
+        print(p["HOLC_ID"], p["OCC_CLASS"], p["P_FB"], p["FB_GROUP"],
+              p["P_BLACK"], p["MID_AGE"], p["REPAIR"], p["MORT_AV"])
+
+# check how many are missing fields in the remaining 48 areas from Markley
+notes_df = pd.DataFrame([p for p in syr_notes if p["CITY"] == "Syracuse"])
+print(notes_df.dtypes)
+print("Missing per field:")
+print(notes_df.isna().sum())
+
+# attempt to find missing D1 data by analyzing remaining Markley data
+print(notes_df["INC_FLAG"].value_counts())
+print(notes_df.groupby("OCC_CLASS")["MID_INC"].unique())
+print(notes_df.groupby("MORT_AV")["MORT_FHA"].unique())
 
 '''
 
@@ -136,10 +154,35 @@ one form type for all 48 areas (x3940), so I can drop ADS_TYPE from the final da
 
 ***Results (12/14/2026, 12:53 AM):***
 (lat, lon) of D1: (43.05763 -76.11082)
+- Hazardous
 - D1 is a pretty big area, and it could skew data
 - possibly hand copy data off the website to fill in the gap? Mimic CSV format
 - website offers csv files of descriptions, and spatial data crosswalked to 2020 and 2010 census tracts as geopackages and geojson on GitHub
 
 
+***Results (12/14/2026, 1:53 AM):***
+D area results:
+D1: Hazardous | point: 43.05763 -76.11082
+D2 Lower 95.0 Polish 0.0 51.5 Poor Poor
+D3 Lower 5.0 Mixed Spanish 95.0 53.0 Poor Poor
+D4 Lower 80.0 Polish 0.0 51.5 Poor Poor
+D5 Lower 10.0 Mixed 30.0 50.5 Poor Poor
+D6 Lower 40.0 Mixed 0.0 19.0 Poor Other_NA
 
+
+***Results (12/14/2026, 3:00 AM):***
+I tested running pandas in the terminal to validate my values in the csv file.
+
+
+***Results (12/14/2026, 3:06 AM):***
+no missing fields, but I realized I already converted to text earlier. Trying again!
+
+
+***Results (12/14/2026, 3:09 AM):***
+Made sure number columns were actually numbers, not 
+FB group not applicable for regions without foreign-born groups
+
+
+***Results (12/14/2026, 3:16 AM):***
+all poor neighborhood marked as MORT_FHA=0.0, so I filled it in on the csv file.
 '''
