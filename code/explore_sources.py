@@ -103,6 +103,19 @@ for a in syr_ads[:5]:
     print(a["label"], "|", a["home_ownership"], "|", a["occupancy"], "|",
           a["construction"], "|", a["price_range_dollars_1937"])
 
+# NRHP landmarks in Syracuse from Wikipedia list
+WIKI = ("https://en.wikipedia.org/wiki/National_Register_of_Historic_Places_"
+        "listings_in_Syracuse,_New_York")
+tables = pd.read_html(WIKI, storage_options={"User-Agent": "IST356 project (ahu116@syr.edu)"}) # use my own email
+nrhp = next(t for t in tables if "Name on the Register" in t.columns)
+print("NRHP:", len(nrhp), "rows; columns:", list(nrhp.columns))
+print(nrhp.head(3).to_string())
+
+# quick count to check row issues
+print("Decimal coords:", nrhp["Location"].str.contains(" / ").sum(), "of", len(nrhp))
+print("Missing neighborhood:", nrhp["Neighborhood"].isna().sum())
+print("Districts:", nrhp["Name on the Register"].str.contains("Historic District").sum())
+
 '''
 
 ***Results (12/13/2026, 10:39 PM):***
@@ -217,5 +230,26 @@ A2 | 75% | 95% | (Spanish architecture) Stucco and brick veneer | 5,000 - 10,000
 A3 | 90% | 98% | (Colonial type, stucco, stone) Frame - brick - veneer | 6,500 - 10,000
 A4 | 85% | 98% | Frame, brick veneer, stucco and stone | 5,000 - 10,000
 A5 | 90% | 99% | Frame, brick, brick veneer and stucco | 5,000 - 9,000
+
+- will have to clean data, parse percentage
+- material is tricky: true/false material tags (has_brick, has_stucco, etc.)
+- extract sentence in parentheses, which tells of architectural style
+
+
+***Results (12/14/2026, 3:42 AM):***
+127 rows
+- column names
+- image
+- date listed
+- location
+- neighborhood
+- description
+- districts
+
+
+***Results (12/14/2026, 3:45 AM):***
+Decimal coords: 127 of 127
+Missing neighborhood: 25
+Districts: 12
 
 '''
