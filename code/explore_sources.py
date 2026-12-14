@@ -1,9 +1,9 @@
-'''
+"""
 
 Exploration:
 confirm each data source responds before building the pipeline.
 
-'''
+"""
 
 import os
 from collections import Counter
@@ -20,7 +20,7 @@ r = requests.get("https://portal.app.cent-su.org/api/time/iso8601",
                  headers={"X-API-KEY": os.getenv("CENT_API_KEY", "")}, timeout=30)
 print("Portal:", r.status_code, r.text[:100]) # 200 = success
 
-# Census ACS: median household income for Onondaga Country tracts, taken off government census
+# Census ACS: median household income for Onondaga County tracts, taken off government census
 r = requests.get("https://api.census.gov/data/2024/acs/acs5", params={
     "get": "NAME,B19013_001E", "for": "tract:*",
     "in": "state:36 county:067", "key": os.getenv("CENSUS_API_KEY", "")}, timeout=60)
@@ -28,6 +28,7 @@ rows = r.json() # list of lists, header is first row
 print("Census:", len(rows) - 1, "tracts; first row:", rows[1])  # tracts that return, first data row
 
 # HOLC 1937 grades for Syracuse (Mapping Inequality ArcGIS layer)
+# (Explored via the ArcGIS API; the pipeline reads Syracuse's GeoJSON download instead)
 HOLC_URL = ("https://services8.arcgis.com/4eSmkZn4Z1xN6dXf/ArcGIS/rest/services/"
             "mappinginequality/FeatureServer/0/query")
 r = requests.get(HOLC_URL, params={
@@ -37,7 +38,7 @@ features = r.json().get("features", [])
 print("HOLC:", len(features), "areas") # number of areas returned
 print("Grades:", Counter(f["properties"]["grade"] for f in features)) # counts of each grade
 if features:
-        print("Example:", features[0]["properties"])
+     print("Example:", features[0]["properties"])
 
 # check the two ungraded areas
 ungraded = [f["properties"] for f in features if f["properties"]["grade"] is None]
@@ -53,8 +54,8 @@ all_notes = [f["properties"] for f in r.json().get("features", [])]
 syr_notes = [p for p in all_notes if "Syracuse" in str(p.values())]
 print("Notes:", len(all_notes), "areas total,", len(syr_notes), "mention Syracuse")
 if syr_notes:
-      print("Fields:", list(syr_notes[0].keys()))
-      print("Example:", {k: str(v)[:80] for k, v in syr_notes[0].items()})
+    print("Fields:", list(syr_notes[0].keys()))
+    print("Example:", {k: str(v)[:80] for k, v in syr_notes[0].items()})
 
 # there are 48 Syracuse note rows, but 49 graded areas on the map: check which one is missing
 map_ids = {f["properties"]["label"] for f in features if f["properties"]["grade"]}
@@ -125,7 +126,14 @@ shape_geoids = set(tract_shapes["GEOID"])
 print("Tract shapes:", len(tract_shapes), "| match ACS:", len(shape_geoids & acs_geoids),
       "of", len(acs_geoids))
 
-'''
+# city parcels (GeoJSON download, 2026 Q3): count and field names
+PARCELS_GEOJSON = ("https://data.syr.gov/api/download/v1/items/"
+                   "ffe3f6b2d01448eba3b1b0426055be51/geojson?layers=0")
+parcels = gpd.read_file(PARCELS_GEOJSON)
+print("Parcels:", len(parcels))
+print("Parcel fields:", list(parcels.columns))
+
+"""
 
 ***Results (12/13/2026, 10:39 PM):***
 Portal: 200, key works!!
@@ -267,4 +275,25 @@ Districts: 12
 ***Results (12/14/2026, 3:50 AM):***
 All 142 census tracts have both shapes and ACS data, so the join will be clean!
 
-'''
+
+***Results (12/14/2026, 4:22 AM):***
+41218 parcels in Syracuse, with 40 fields.
+The GeoJSON download is the cleanest source for the city parcels, so I will use that in the pipeline rather than calling an API
+
+**AI Suggested parcels**
+SBL: Parcel ID
+yr_built: Year built
+total_av: Assessed value
+LU_parcel: Land use
+n_ResUnits: Housing units
+IPSVacant: Vacancy
+WTR_ACTIVE: Water service
+CTID_2020: Census tract	
+NREligible, LPSS: Historic status
+
+CTID_2020 indicates every parcel already knows its census tract
+Check data dictionary for what NREligible and LPSS mean
+No latitude/longitude columns, but I have the shapes
+- use parcels.representative_point() for the HOLC grade join
+
+"""
