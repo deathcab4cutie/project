@@ -32,3 +32,26 @@ def recognition_by_grade(parcels, landmarks):
     out["landmarks"] = landmarks["grade"].fillna("Not graded").value_counts()
     out["landmarks"] = out["landmarks"].fillna(0).astype(int)
     return out.reindex(GRADE_ORDER).dropna(how="all").reset_index()
+
+
+def areas_1937(holc, markley, descriptions):
+    """One row per HOLC area with its grade, shape and 1937 values."""
+    return holc.merge(markley, on="UNIQUE_ID", how="left").merge(
+        descriptions, on="label", how="left"
+    )
+
+
+def then_vs_now(areas, outcomes):
+    """Median 1937 values by grade beside today's medians for the same grade."""
+    graded = areas[areas["grade"].isin(["A", "B", "C", "D"])]
+    then = graded.groupby("grade").agg(
+        areas=("label", "count"),
+        avg_pct_black_1937=("P_BLACK", "mean"),
+        pct_owner_1937=("pct_owner_1937", "median"),
+        price_1937_in_2024_dollars=("price_1937_in_2024_dollars", "median"),
+        building_age_1937=("MID_AGE", "median"),
+    )
+    now = outcomes.set_index("dominant_grade")[
+        ["pct_black", "pct_owner", "median_home_value"]
+    ]
+    return then.join(now).reset_index()

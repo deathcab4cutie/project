@@ -131,6 +131,8 @@ print(lm["grade"].value_counts(dropna=False))
 print(pd.read_parquet("data/clean/outcomes.parquet").to_string())
 print(pd.read_parquet("data/clean/recognition.parquet").to_string())
 
+print(pd.read_parquet("data/clean/then_vs_now.parquet").to_string())
+
 """
 ***Results (12/14/2026, 5:54 AM):***
 HOLC: 51 ['area_id', 'label', 'grade', 'category_id', 'residential', 'commercial', 'industrial', 'geometry']
@@ -361,7 +363,7 @@ D              8
 Name: count, dtype: int64
 
 - ~94% of today's parcels fall inside a 1937 area, so HOLC graded almost the whole city of that time.
-- Downtown (Commercial) has by far the most landmarks
+- Downtown (Commercial) has the most landmarks (by far)
 - A areas have about 4 times the landmark rate of C areas
 - D comes out above B and C, but with only 8 landmarks
 -> however, each historic district counts only once no matter how many lots it covers
@@ -408,4 +410,24 @@ Gap Analysis:
     - Urban renewal and I-81 came later
 - D's 15% ownership also reflects public housing and student rentals
 
+
+***Results (12/14/2026, 9:14 AM):***
+  grade  areas  pct_black_1937  pct_owner_1937  price_1937_in_2024_dollars  building_age_1937  pct_black  pct_owner  median_home_value
+0     A      5             0.0            85.0               163379.687500              13.50  14.183737  67.660749           229150.0
+1     B     19             0.0            80.0               114365.781250              18.75   9.345853  63.722157           155800.0
+2     C     19             0.0            75.0                65351.875000              27.50  28.143713  38.691796           115450.0
+3     D      6             0.0            67.5                53370.697917              51.00  42.015761  15.308863            94950.0
+
+- % Black shows as 0, must alter collection
+- CHange to average
+
+Homeownership from 1937 to now
+    - In D: from 67.5% to 15.3% -> 52 point drop in D, 17 point drop in A
+    - The ownership gap: from 17.5 points in 1937 to about 52 points today (from A to D)
+Building age
+    - In 1937: D had the oldest buildings (51 years, built around 1886)
+    - Today: parcel data gives D a median year built of 1920
+    - Urban renewal, I-81 and public housing -> may have caused D homes to be demolished/replaced
+    
 """
+ 

@@ -52,6 +52,8 @@ def main():
     descriptions = features.clean_area_descriptions(
         data.fetch_area_descriptions(holc["area_id"].tolist()), manual
     )
+    outcomes = analysis.outcomes_by_grade(tracts)
+    areas = analysis.areas_1937(holc, markley, descriptions)
 
     os.makedirs(CLEAN_DIR, exist_ok=True)
     tables = {
@@ -61,8 +63,10 @@ def main():
         "landmarks": landmarks,
         "markley": markley,
         "descriptions": descriptions,
-        "outcomes": analysis.outcomes_by_grade(tracts),
+        "outcomes": outcomes,
         "recognition": analysis.recognition_by_grade(parcels, landmarks),
+        "areas_1937": areas,
+        "then_vs_now": analysis.then_vs_now(areas, outcomes),
     }
     for name, table in tables.items():
         table.to_parquet(os.path.join(CLEAN_DIR, f"{name}.parquet"))
