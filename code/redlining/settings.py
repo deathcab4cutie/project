@@ -9,7 +9,6 @@ from dotenv import load_dotenv
 load_dotenv()
 
 # Folders (relative to the repo root; conftest.py runs tests from there too)
-CACHE_DIR = "cache"
 RAW_DIR = "data/raw"
 CLEAN_DIR = "data/clean"
 MANUAL_DIR = "data/manual"

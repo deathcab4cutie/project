@@ -99,6 +99,8 @@ def clean_nrhp(nrhp):
         [df, split_listing(df["listing"]), parse_coords(df["location"])], axis=1
     )
     df["description"] = df["description"].str.replace(r"\[\d+\]", "", regex=True)
+    # Wikipedia marks some listings with a "W" that read_html glues onto the name
+    df["name"] = df["name"].str.replace(r"([a-z])W$", r"\1", regex=True)
     df["is_district"] = df["name"].str.contains("Historic District")
     return df.drop(columns=["listing", "location"])
 

@@ -1,5 +1,6 @@
 import pandas as pd
-from redlining.analysis import outcomes_by_grade, recognition_by_grade
+
+from redlining.analysis import outcomes_by_grade, recognition_by_grade, then_vs_now
 
 
 def test_outcomes_by_grade_drops_slivers_and_takes_medians():
@@ -44,3 +45,28 @@ def test_recognition_by_grade_percents_and_order():
     assert out.loc["D", "pct_nr_listed"] == 50
     assert out.loc["D", "pct_vacant"] == 100
     assert out.loc["A", "landmarks"] == 2
+
+
+def test_then_vs_now_lines_up_grades():
+    areas = pd.DataFrame(
+        {
+            "label": ["D1", "D2", "A1"],
+            "grade": ["D", "D", "A"],
+            "P_BLACK": [0.0, 10.0, 0.0],
+            "pct_owner_1937": [65.0, 35.0, 80.0],
+            "price_1937_in_2024_dollars": [40000.0, 60000.0, 160000.0],
+            "MID_AGE": [43.0, 51.5, 10.0],
+        }
+    )
+    outcomes = pd.DataFrame(
+        {
+            "dominant_grade": ["A", "D"],
+            "pct_black": [14.0, 42.0],
+            "pct_owner": [68.0, 15.0],
+            "median_home_value": [229150.0, 94950.0],
+        }
+    )
+    out = then_vs_now(areas, outcomes).set_index("grade")
+    assert out.loc["D", "areas"] == 2
+    assert out.loc["D", "pct_owner_1937"] == 50.0
+    assert out.loc["D", "pct_owner"] == 15.0

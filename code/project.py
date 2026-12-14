@@ -1,8 +1,12 @@
-"""An example module — replace it with your own project code.
+"""
+Pipeline:
+    load every source,
+    clean it,
+    match it to the 1937 HOLC map,
+    summarize by grade,
+    save the results in data/clean for the dashboard.
 
-It shows the pattern used in the assignments: small functions that are easy
-to test, plus a main block so you can also run the file as a program:
-
+Run from the repo root:
     python code/project.py
 """
 # ruff: noqa: EXE002
@@ -11,6 +15,7 @@ import os
 
 import geopandas as gpd
 import pandas as pd
+
 from redlining import analysis, data, features, geo
 from redlining.settings import (
     CLEAN_DIR,
@@ -71,7 +76,7 @@ def main():
     for name, table in tables.items():
         table.to_parquet(os.path.join(CLEAN_DIR, f"{name}.parquet"))
         print(f"{name}: {len(table)} rows")
-    print("HELLO FROM MY IST356 PROJECT!")
+    print("Pipeline complete!")
 
 
 if __name__ == "__main__":

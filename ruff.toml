@@ -1,0 +1,7 @@
+[lint.isort]
+known-first-party = ["redlining"]
+
+# __init__.py only gathers the package's functions in one place, so its
+# imports are meant to go unused inside the file itself.
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]

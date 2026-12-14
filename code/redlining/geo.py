@@ -13,9 +13,8 @@ UTM = 32618  # UTM zone 18N: meters, so areas are real
 
 def holc_score_by_tract(tracts, holc):
     """For each tract: share covered by A-D areas, area-weighted score (1=A..4=D), dominant grade."""
-    graded = holc[holc["grade"].isin(GRADE_SCORE)].to_crs(
-        UTM
-    )  # leave out Commercial/Industrial
+    # leave out Commercial and Industrial: they have no A-D grade
+    graded = holc[holc["grade"].isin(GRADE_SCORE)].to_crs(UTM)
     tracts = tracts.to_crs(UTM)
     tract_area = tracts.set_index("GEOID").area
     pieces = gpd.overlay(
@@ -26,9 +25,8 @@ def holc_score_by_tract(tracts, holc):
         index="GEOID", columns="grade", values="share", aggfunc="sum", fill_value=0
     )
     out = pd.DataFrame({"graded_share": shares.sum(axis=1)})
-    out["holc_score"] = (shares * shares.columns.map(GRADE_SCORE)).sum(axis=1) / out[
-        "graded_share"
-    ]
+    weighted = shares * shares.columns.map(GRADE_SCORE)  # each share times 1-4
+    out["holc_score"] = weighted.sum(axis=1) / out["graded_share"]
     out["dominant_grade"] = shares.idxmax(axis=1)
     return out.reset_index()
 
@@ -38,7 +36,6 @@ def grade_points(points, holc):
     joined = gpd.sjoin(
         points, holc[["label", "grade", "geometry"]], how="left", predicate="within"
     )
-    joined = joined[
-        ~joined.index.duplicated()
-    ]  # a point exactly on a shared border can match twice
+    # a point exactly on a shared border can match twice; keep the first match
+    joined = joined[~joined.index.duplicated()]
     return points.assign(holc_label=joined["label"], grade=joined["grade"])

@@ -1,8 +1,11 @@
 import pandas as pd
+
 from redlining.features import (
     add_rates,
+    build_tracts,
     clean_acs,
     clean_holc,
+    clean_nrhp,
     clean_parcels,
     clean_year_built,
     construction_flags,
@@ -111,3 +114,44 @@ def test_construction_flags():
     assert df["has_stucco"][0] and df["has_brick"][0]
     assert not df["has_frame"][0]
     assert df["style_note"][0] == "Spanish architecture"
+
+
+def test_build_tracts_keeps_onondaga_only():
+    shapes = pd.DataFrame(
+        {"GEOID": ["36067000100", "36001000100"], "COUNTYFP": ["067", "001"]}
+    )
+    acs = pd.DataFrame(
+        {
+            **{code: ["10"] for code in ACS_VARS},
+            "NAME": ["T"],
+            "state": ["36"],
+            "county": ["067"],
+            "tract": ["000100"],
+        }
+    )
+    df = build_tracts(shapes, acs)
+    assert list(df["GEOID"]) == ["36067000100"]
+    assert df["pct_owner"][0] == 100
+
+
+def test_clean_nrhp_drops_wikipedia_w_marker():
+    nrhp = pd.DataFrame(
+        {
+            "Name on the Register": [
+                "Ashton HouseW",
+                "Lustron House Westchester Deluxe Model 02",
+                "Armory Square Historic District",
+            ],
+            "Date listed[4]": ["November 16, 1978 (#78001890)"] * 3,
+            "Location": ["43.05°N 76.15°W"] * 3,
+            "Neighborhood": ["Westside"] * 3,
+            "Description": ["Text[5]"] * 3,
+        }
+    )
+    df = clean_nrhp(nrhp)
+    assert list(df["name"]) == [
+        "Ashton House",
+        "Lustron House Westchester Deluxe Model 02",
+        "Armory Square Historic District",
+    ]
+    assert list(df["is_district"]) == [False, False, True]

@@ -19,6 +19,7 @@ import geopandas as gpd
 import pandas as pd
 import requests
 from dotenv import load_dotenv
+
 from redlining.settings import HOLC_GEOJSON_URL
 
 load_dotenv()

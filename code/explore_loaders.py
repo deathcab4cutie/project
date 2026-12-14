@@ -4,6 +4,7 @@ Exploration: run the loaders once and check what they saved in data/raw.
 
 import geopandas as gpd
 import pandas as pd
+
 from redlining.data import (
     fetch_acs,
     fetch_area_descriptions,
@@ -430,4 +431,3 @@ Building age
     - Urban renewal, I-81 and public housing -> may have caused D homes to be demolished/replaced
     
 """
- 
