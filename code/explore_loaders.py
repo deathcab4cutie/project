@@ -4,7 +4,6 @@ Exploration: run the loaders once and check what they saved in data/raw.
 
 import geopandas as gpd
 import pandas as pd
-
 from redlining.data import (
     fetch_acs,
     fetch_area_descriptions,
@@ -128,6 +127,9 @@ p = gpd.read_parquet("data/clean/parcels.parquet")
 lm = gpd.read_parquet("data/clean/landmarks.parquet")
 print(p["grade"].value_counts(dropna=False))
 print(lm["grade"].value_counts(dropna=False))
+
+print(pd.read_parquet("data/clean/outcomes.parquet").to_string())
+print(pd.read_parquet("data/clean/recognition.parquet").to_string())
 
 """
 ***Results (12/14/2026, 5:54 AM):***
@@ -365,5 +367,45 @@ Name: count, dtype: int64
 -> however, each historic district counts only once no matter how many lots it covers
 -> will look at parcel data
 
+
+***Results (12/14/2026, 9:10 AM):***
+  dominant_grade  tracts  median_income  median_home_value  pct_owner  pct_vacant  pct_poverty  pct_black
+0              A       4        84947.0           229150.0  67.660749    8.278242    18.987554  14.183737
+1              B      20        68899.0           155800.0  63.722157    7.788365    16.407817   9.345853
+2              C      25        44288.0           115450.0  38.691796   13.562232    28.841871  28.143713
+3              D       9        35938.0            94950.0  15.308863   11.136108    42.083675  42.015761
+
+        grade  parcels  pct_nr_listed  pct_local_protected  pct_vacant  median_year_built  landmarks
+0           A     3583      18.950600            11.387106    1.255931             1930.0         20
+1           B    14965      12.669562             0.133645    2.325426             1928.0         22
+2           C    13174       1.616821             0.121451    5.450129             1920.0         16
+3           D     3376       2.132701             0.266588    5.213270             1920.0          8
+4  Commercial     2370      15.654008             1.518987    5.949367             1930.0         35
+5  Industrial     1341       1.118568             0.074571    3.430276             1940.0         14
+6  Not graded     2409       0.249066             0.373599    2.034039             1955.0         12
+
+- RESULTS!
+
+Drastic difference from A to D (present day):
+- median income: $84,947 (A) -> $35,938 (D), about 2.4 times lower
+- home value: $229,150 -> $94,950
+- homeownership: 68% -> 15%
+- poverty: 19% -> 42%
+- % Black: 14% -> 42%
+
+Historically, same pattern:
+- National Register listed: A 19%, B 12.7%, C 1.6%, D 2.1%
+- Locally protected: A 11.4%, vs under 0.3% in B, C and D
+- Age is not a factor: C and D buildings are just as old, so age does not explain the gap
+    - Median 1920, vs 1930 in A
+    - Similar-age buildings in redlined areas were far less often recognized or protected
+- Vacancy: ~4 times higher in C and D (5%+) than in A (1.3%)
+
+Gap Analysis:
+- Only 4 A tracts and 9 D tracts -> must show counts with medians, small sample size
+- An association, but not necessarily proof that the 1937 grades caused today's gaps
+    - HOLC graded areas that were already poorer and more Black
+    - Urban renewal and I-81 came later
+- D's 15% ownership also reflects public housing and student rentals
 
 """

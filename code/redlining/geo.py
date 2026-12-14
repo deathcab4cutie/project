@@ -32,8 +32,13 @@ def holc_score_by_tract(tracts, holc):
     out["dominant_grade"] = shares.idxmax(axis=1)
     return out.reset_index()
 
+
 def grade_points(points, holc):
     """Add holc_label and grade for the HOLC area each point falls in (missing if none)."""
-    joined = gpd.sjoin(points, holc[["label", "grade", "geometry"]], how="left", predicate="within")
-    joined = joined[~joined.index.duplicated()]  # a point exactly on a shared border can match twice
+    joined = gpd.sjoin(
+        points, holc[["label", "grade", "geometry"]], how="left", predicate="within"
+    )
+    joined = joined[
+        ~joined.index.duplicated()
+    ]  # a point exactly on a shared border can match twice
     return points.assign(holc_label=joined["label"], grade=joined["grade"])

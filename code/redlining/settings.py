@@ -120,3 +120,4 @@ USER_AGENT = {"User-Agent": "IST356 project (ahu116@syr.edu)"}
 
 # a tract counts toward a grade only if at least a quarter was graded
 MIN_GRADED_SHARE = 0.25
+GRADE_ORDER = ["A", "B", "C", "D", "Commercial", "Industrial", "Not graded"]
