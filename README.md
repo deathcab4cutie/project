@@ -102,4 +102,8 @@ CENSUS_API_KEY=your-key-here
 
 ## Use of AI
 
-<!-- Write this section in your own words: which tool you used, what for, and what you did yourself. -->
+I used Claude Code (in VS Code) throughout this project. I came up with the research question and the data sources, then planned the pipeline myself. I began with writing out the functions and the requirements I'd need, using Claude at points to fill in my skeleton when I was stuck. AI was especially useful for teaching me things the course didn't cover, like working with GeoJSON and matching places to the 1937 map. It even helped me work around API barriers, and guided me through the steps of getting a free API key from census.gov.
+
+Most of my AI use came in the Streamlit phase, since it is especially useful in putting out fast iterations with lengthy structure: generating versions of the dashboard for me to compare (saved in code/dashboard_history/), reorganizing the dashboard code, and helping me structure this README. 
+
+While I used Claude to fill in my memory on syntax and to expedite my coding process, the logic flow and ideas were mine. I evaluated which dashboard design to keep, which charts to cut or add, and how the results should be described. I set rules for the AI to stick to course techniques, doing my best to keep the code simple. I checked its work by running the tests and ruff, using the dashboard myself and catching data problems such as stray characters in landmark names. I added my own comments and can explain every line of code.
