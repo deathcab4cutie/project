@@ -71,6 +71,41 @@ STATUS_COLORS = {
     "Other": "#bbbbbb",
 }
 
+# 1937 vs. today: each choice is (1937 column, today's column) in then_vs_now
+THEN_NOW = {
+    "Owner-occupied homes (%)": ("pct_owner_1937", "pct_owner"),
+    "Home price (in 2024 $)": ("price_1937_in_2024_dollars", "median_home_value"),
+    "Black residents (%)": ("avg_pct_black_1937", "pct_black"),
+}
+YEAR_COLORS = {"1937": "#b8a47e", "Today": "#3b6e8f"}
+
+# Group the city's land-use codes into a few plain categories
+LAND_USE = {
+    "1 Family Res": "Single-family homes",
+    "2 Family Res": "2-3 family homes",
+    "3 Family Res": "2-3 family homes",
+    "Apartment": "Apartments",
+    "Res vac land": "Vacant land",
+    "Vacant comm": "Vacant land",
+    "Parking lot": "Parking lots",
+}
+LAND_USE_ORDER = [
+    "Single-family homes",
+    "2-3 family homes",
+    "Apartments",
+    "Vacant land",
+    "Parking lots",
+    "Everything else",
+]
+LAND_USE_COLORS = {
+    "Single-family homes": "#3b6e8f",
+    "2-3 family homes": "#7fa7c2",
+    "Apartments": "#c5d8e6",
+    "Vacant land": "#d9533c",
+    "Parking lots": "#8c2d1f",
+    "Everything else": "#bbbbbb",
+}
+
 
 @st.cache_data
 def load(name, geo=False):
@@ -167,16 +202,36 @@ def head_to_head_page():
     cards = st.columns(4)
     cards[0].metric(f"Grade {first} ({counts[first]} {unit})", fmt(x, col))
     cards[1].metric(f"Grade {second} ({counts[second]} {unit})", fmt(y, col))
-    cards[2].metric("Gap", ratio, delta=gap, delta_color="off")
-    cards[3].metric(f"Baseline: {base_name}", fmt(base, col))
-    st.markdown(
-        f"**{label} in grade {first} {unit}: {fmt(x, col)}, compared with "
-        f"{fmt(y, col)} in grade {second} and {fmt(base, col)} across {base_name}.**"
+    cards[2].metric("Gap", ratio, delta=gap, delta_color="off", delta_arrow="off")
+    cards[3].metric("Baseline", fmt(base, col), help=base_name.capitalize())
+    # The baseline in words, for the sentence
+    if level == "parcel":
+        base_phrase = "the rate for all city parcels"
+    elif scope == BASELINES[0]:
+        base_phrase = "the median for all 77 tracts in the 1937 map area"
+    else:
+        base_phrase = "the median for all 142 tracts in Onondaga County"
+
+    # "58% lower than" reads more easily than "0.4x"
+    if y > 0 and x < y:
+        compare = f"{1 - x / y:.0%} lower than"
+    elif y > 0:
+        compare = f"{x / y:.1f}× as high as"
+    else:
+        compare = "higher than"
+
+    name = label.split(" (")[0]  # drop the unit: "Median household income ($)"
+    side = "above" if x > base else "below"
+    sentence = (
+        f"**{name} in grade {first}: {fmt(x, col)}.** That's {compare} grade "
+        f"{second} ({fmt(y, col)}) and {side} {base_phrase} ({fmt(base, col)})."
     )
+    # Markdown reads text between two $ signs as a math formula, so escape them
+    st.markdown(sentence.replace("$", "\\$"))
 
     shown = values.reindex(GRADE_ORDER).dropna().round(1).reset_index()
     shown.columns = ["grade", "value"]
-    shown["n"] = "n = " + shown["grade"].map(counts).astype(str)
+    shown["n"] = shown["grade"].map(counts).astype(str) + f" {unit}"
     colors = {
         g: GRADE_COLORS[g] if g in (first, second) else "#dddddd"
         for g in shown["grade"]
@@ -194,12 +249,22 @@ def head_to_head_page():
         y=base, line_dash="dash", annotation_text=f"Baseline: {fmt(base, col)}"
     )
     st.plotly_chart(fig.update_layout(showlegend=False))
+    if level == "tract":
+        how = (
+            "Each bar is the typical (middle) value for today's neighborhoods, "
+            "grouped by the grade their land got in 1937."
+        )
+        if col in ("median_income", "median_home_value"):
+            how += " A few neighborhoods are missing this figure."
+    else:
+        how = (
+            "Each bar is the share of today's properties, inside the areas that got "
+            "each grade in 1937, that have this status."
+        )
     st.caption(
-        "Tract measures use today's census (2020-2024): medians across tracts at "
-        f"least {MIN_GRADED_SHARE:.0%} graded, grouped by the 1937 grade covering "
-        "most of each tract (n counts every tract in the grade; a few have no "
-        "income or home value figure). Parcel measures are the percent of parcels "
-        "in each grade's areas. An association, not proof of cause."
+        f"{how} The label on each bar says how many {unit} it's based on. The "
+        f"dashed line is {base_phrase}. This shows a pattern, not proof that "
+        "redlining caused it."
     )
 
 
@@ -267,7 +332,7 @@ def spotlight_page():
     old = inside[inside["yr_built"] < 1937]
     if inside.empty:
         st.info(
-            "The city's parcel data has no parcels in this area; it most likely lies "
+            "There are no property records for this area. It's most likely "
             "outside today's Syracuse city limits."
         )
     else:
@@ -278,10 +343,12 @@ def spotlight_page():
             f"{inside['nr_listed'].mean() * 100:.1f}%",
             delta=f"city: {p['nr_listed'].mean() * 100:.1f}%",
             delta_color="off",
+            delta_arrow="off",
         )
         cards[2].metric(
             "Built before 1937, not listed",
             f"{(~old['nr_listed']).sum():,} of {len(old):,}",
+            delta_arrow="off",
         )
         cards[3].metric(
             "Vacant parcels",
@@ -328,9 +395,10 @@ def spotlight_page():
         ).add_to(m)
     st_folium(m, height=500, use_container_width=True, returned_objects=[])
     st.caption(
-        f"Shaded: {label} as drawn in 1937. Dashed: today's census tracts covering "
-        "at least 5% of it. Dots: today's parcels, blue = on the National Register, "
-        "red = built before 1937 and not listed, gray = other."
+        f"The shaded shape is {label} as HOLC drew it in 1937. Dashed lines are "
+        "today's census tracts that overlap it. Each dot is a property today: blue "
+        "is on the National Register of Historic Places, red was built before 1937 "
+        "but isn't listed, and gray is everything else."
     )
 
 
@@ -357,7 +425,8 @@ def layered_map_page():
         )
         grades = st.multiselect("Grades to draw", GRADE_ORDER[:6], default=GRADES)
         st.caption(
-            '🟩 A "Best" · 🟦 B "Still desirable" · 🟨 C "Declining" · '
+            'HOLC\'s own labels: 🟩 A "Best" · 🟦 B "Still desirable" · '
+            '🟨 C "Declining" · '
             '🟥 D "Hazardous" · 🟪 Commercial (indigo) · 🟣 Industrial (purple)'
         )
     show = st.columns(3)
@@ -441,6 +510,13 @@ def layered_map_page():
     if show_landmarks:
         landmarks = load("landmarks", geo=True)
         for row in landmarks.itertuples():
+            # Hover: name, year listed and neighborhood; click: the description
+            details = f"<b>{row.name}</b><br>Listed {row.date_listed.year}"
+            if pd.notna(row.neighborhood):
+                details += f" · {row.neighborhood}"
+            popup = None
+            if pd.notna(row.description):
+                popup = folium.Popup(row.description, max_width=300)
             folium.CircleMarker(
                 [row.lat, row.lon],
                 radius=5,
@@ -448,19 +524,149 @@ def layered_map_page():
                 fill=True,
                 fill_color="white",
                 fill_opacity=1,
-                tooltip=row.name,
+                tooltip=details,
+                popup=popup,
             ).add_to(m)
     st_folium(m, height=600, use_container_width=True, returned_objects=[])
     st.caption(
-        "Blank spaces were not graded in 1937 (for example parks, cemeteries, "
-        "campuses, rail yards and land not yet built up). "
-        "Tracts shown are the 77 that touch the 1937 map. Use Outlines to see whether "
-        "today's shading follows the 1937 boundaries; use Striped to see the 1937 "
-        "grades with today's shading still visible between the stripes. "
-        "White circles: the 127 National Register listings (one "
-        "per building or district). Blue dots: every parcel counted as listed, "
-        "including each parcel inside a historic district. Black dots: vacant "
-        "parcels. An association, not proof of cause."
+        "The colored shapes are the neighborhoods HOLC graded in 1937; blank "
+        "spaces weren't graded (mostly parks, cemeteries, campuses and rail yards). "
+        "Underneath, today's neighborhoods are shaded by the measure you picked. If "
+        "the shading changes where the 1937 lines are, the old boundaries still "
+        "show up today. White circles are National Register landmarks: hover for "
+        "details, click for a description. Blue dots are properties counted as "
+        "historic, including every building inside a historic district. Black dots "
+        "are vacant properties. This shows a pattern, not proof that redlining "
+        "caused it."
+    )
+
+
+def then_now_page():
+    st.header("1937 vs. today")
+    choice = st.selectbox("Compare", list(THEN_NOW))
+    then_col, now_col = THEN_NOW[choice]
+    tvn = load("then_vs_now").round(1)
+
+    # One row per grade and year, so Plotly can put the two bars side by side
+    long = tvn.melt(
+        id_vars="grade",
+        value_vars=[then_col, now_col],
+        var_name="year",
+        value_name="value",
+    )
+    long["year"] = long["year"].map({then_col: "1937", now_col: "Today"})
+    fig = px.bar(
+        long,
+        x="grade",
+        y="value",
+        color="year",
+        barmode="group",
+        color_discrete_map=YEAR_COLORS,
+        labels={"grade": "1937 grade", "value": choice, "year": ""},
+    )
+    st.plotly_chart(fig)
+    # How many 1937 areas and today's tracts each grade's bars are based on
+    tracts_today = load("outcomes").set_index("dominant_grade")["tracts"]
+    areas = " / ".join(tvn["areas"].astype(str))
+    tracts = " / ".join(tvn["grade"].map(tracts_today).astype(str))
+    st.caption(
+        "Tan bars are 1937, from the appraisers' notes on each neighborhood. Blue "
+        "bars are today, from the 2020-2024 census, for neighborhoods on land that "
+        "got each grade in 1937. Each bar is the typical (middle) value. Prices are "
+        "all in 2024 dollars, so 1937 prices are adjusted for inflation. For % Black "
+        "in 1937 the bar is an average instead, because almost every area recorded "
+        "0% except D3, the 15th Ward, at 95%. Based on "
+        f"{areas} HOLC areas in 1937 and {tracts} census tracts today "
+        "(A / B / C / D). This shows a pattern, not proof that redlining caused it."
+    )
+
+    land_use_chart()
+    scatter_chart()
+
+
+def land_use_chart():
+    st.subheader("What the land is used for today")
+    p = load("parcels")
+    p = p[p["grade"].isin(GRADES)]
+    p["land_use"] = p["LU_parcel"].map(LAND_USE).fillna("Everything else")
+
+    # Percent of each grade's parcels in each land use
+    counts = p.groupby(["grade", "land_use"]).size().reset_index(name="parcels")
+    counts["pct"] = (
+        counts["parcels"] / counts.groupby("grade")["parcels"].transform("sum") * 100
+    ).round(1)
+
+    # Put the parcel count under each grade's name
+    totals = p["grade"].value_counts()
+    counts["grade_label"] = (
+        counts["grade"]
+        + " ("
+        + counts["grade"].map(totals).map("{:,}".format)
+        + " parcels)"
+    )
+
+    fig = px.bar(
+        counts.sort_values("grade"),
+        x="grade_label",
+        y="pct",
+        color="land_use",
+        text="pct",
+        category_orders={"land_use": LAND_USE_ORDER},
+        color_discrete_map=LAND_USE_COLORS,
+        labels={
+            "grade_label": "1937 grade",
+            "pct": "Share of parcels (%)",
+            "land_use": "",
+        },
+    )
+    st.plotly_chart(fig)
+    st.caption(
+        "Each bar is every property today inside the areas that got that grade in "
+        "1937, split by what the city's records say the land is used for. This "
+        "shows a pattern, not proof that redlining caused it."
+    )
+
+
+def scatter_chart():
+    st.subheader("Today's neighborhoods, colored by their 1937 grade")
+    tract_measures = {
+        col: label for col, (label, level) in MEASURES.items() if level == "tract"
+    }
+    left, right = st.columns(2)
+    x = left.selectbox(
+        "Across", list(tract_measures), index=5, format_func=tract_measures.get
+    )
+    y = right.selectbox("Up", list(tract_measures), format_func=tract_measures.get)
+
+    # Same tracts as the rest of the dashboard: mostly covered by the 1937 map
+    t = load("tracts")
+    t = t[t["graded_share"] >= MIN_GRADED_SHARE].dropna(subset=[x, y])
+    t["name"] = t["NAME"].str.split(";").str[0]
+
+    fig = px.scatter(
+        t.sort_values("dominant_grade"),
+        x=x,
+        y=y,
+        color="dominant_grade",
+        size="pop_total",
+        hover_name="name",
+        color_discrete_map=GRADE_COLORS,
+        labels={
+            x: tract_measures[x],
+            y: tract_measures[y],
+            "dominant_grade": "1937 grade",
+            "pop_total": "People",
+        },
+    )
+    st.plotly_chart(fig)
+    per_grade = t["dominant_grade"].value_counts().reindex(GRADES).fillna(0).astype(int)
+    st.caption(
+        f"Each dot is one of {len(t)} census tracts (2020-2024), colored by the grade "
+        "most of its land got in 1937. Bigger dots have more people. Tracts per "
+        "grade: "
+        + ", ".join(f"{g} {n}" for g, n in per_grade.items())
+        + ". If the colors bunch together, the 1937 grade still lines up with life "
+        "there today. This shows a pattern, not proof that redlining caused it."
     )
 
 
@@ -470,6 +676,7 @@ def main():
     st.caption("Syracuse's 1937 redlining map, 89 years later")
     pages = {
         "Head to head": head_to_head_page,
+        "1937 vs. today": then_now_page,
         "Area spotlight": spotlight_page,
         "Layered map": layered_map_page,
     }
