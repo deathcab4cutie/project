@@ -6,6 +6,7 @@ data.py      download each source once and save a raw copy in data/raw
 features.py  clean each raw table into readable columns
 geo.py       match places to their 1937 HOLC area
 analysis.py  summarize by grade
+charts.py    build the dashboard's tables, Plotly charts and Folium maps
 """
 
 from redlining.analysis import (
@@ -13,6 +14,37 @@ from redlining.analysis import (
     outcomes_by_grade,
     recognition_by_grade,
     then_vs_now,
+)
+from redlining.charts import (
+    add_holc,
+    add_landmarks,
+    add_parcel_dots,
+    add_tracts,
+    base_map,
+    baseline,
+    baseline_phrase,
+    building_status,
+    by_grade,
+    compare_sentence,
+    fmt,
+    gap_labels,
+    grade_bar_figure,
+    label_of,
+    land_use_figure,
+    land_use_shares,
+    parcels_with_grades,
+    pct,
+    recorded_1937,
+    scatter_figure,
+    scatter_tracts,
+    short_name,
+    sorted_areas,
+    spotlight_map,
+    then_now_counts,
+    then_now_figure,
+    today_table,
+    tracts_covering,
+    tracts_per_grade,
 )
 from redlining.data import (
     fetch_acs,
